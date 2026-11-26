@@ -1,0 +1,20 @@
+node_modules/
+build/
+dist/
+coverage/
+.DS_Store
+*.log
+
+# Environment variables & local secrets (never commit to Git)
+.env
+.env.*
+!.env.example
+
+# Local Firebase & cloud credentials
+serviceAccountKey*.json
+*firebase-adminsdk*.json
+*.pem
+*.key
+
+# Local test & preview artifacts
+.playwright-cli/

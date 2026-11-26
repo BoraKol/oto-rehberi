@@ -1,0 +1,272 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global Safety Net (Default-Deny)
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // --- Primitive Helpers ---
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isVerifiedOwner(userId) {
+      return isOwner(userId) && request.auth.token.email_verified == true;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidOptionalDate(val) {
+      return val is string && val.size() <= 10 && (val == '' || val.matches('^\\d{4}-\\d{2}-\\d{2}$'));
+    }
+
+    function isValidRequiredDate(val) {
+      return val is string && val.size() == 10 && val.matches('^\\d{4}-\\d{2}-\\d{2}$');
+    }
+
+    function isNullableString(val, maxLen) {
+      return val == null || (val is string && val.size() <= maxLen);
+    }
+
+    function isNullableNumberInRange(val, minVal, maxVal) {
+      return val == null || ((val is int || val is float) && val >= minVal && val <= maxVal);
+    }
+
+    function isValidPartsArray(parts) {
+      return parts is list &&
+        parts.size() <= 20 &&
+        (parts.size() == 0 || (parts[0] is string && parts[0].size() <= 80));
+    }
+
+    // --- Entity Validation Schemas (Zero-KVKK: no plate/VIN/TC fields allowed) ---
+    function isValidVehicle(data, userId) {
+      return data.keys().hasAll([
+          'userId',
+          'brand',
+          'model',
+          'year',
+          'fuelType',
+          'transmission',
+          'nickname',
+          'currentOdometerKm',
+          'oilIntervalKm',
+          'oilIntervalDays',
+          'tuvturkDueDate',
+          'trafficInsuranceDueDate',
+          'kaskoDueDate',
+          'tireType',
+          'createdAt',
+          'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'userId',
+          'brand',
+          'model',
+          'year',
+          'fuelType',
+          'transmission',
+          'nickname',
+          'currentOdometerKm',
+          'oilIntervalKm',
+          'oilIntervalDays',
+          'tuvturkDueDate',
+          'trafficInsuranceDueDate',
+          'kaskoDueDate',
+          'tireType',
+          'createdAt',
+          'updatedAt'
+        ]) &&
+        isValidId(data.userId) &&
+        data.userId == userId &&
+        data.userId == request.auth.uid &&
+        data.brand is string && data.brand.size() >= 1 && data.brand.size() <= 50 &&
+        data.model is string && data.model.size() >= 1 && data.model.size() <= 60 &&
+        data.year is int && data.year >= 1970 && data.year <= 2030 &&
+        data.fuelType in ['Benzin', 'Dizel', 'Hibrit', 'Elektrik', 'LPG'] &&
+        data.transmission in ['Otomatik', 'Manuel', 'Yarı Otomatik'] &&
+        data.nickname is string && data.nickname.size() <= 60 &&
+        data.currentOdometerKm is int && data.currentOdometerKm >= 0 && data.currentOdometerKm <= 2000000 &&
+        data.oilIntervalKm is int && data.oilIntervalKm >= 3000 && data.oilIntervalKm <= 50000 &&
+        data.oilIntervalDays is int && data.oilIntervalDays >= 90 && data.oilIntervalDays <= 1095 &&
+        isValidOptionalDate(data.tuvturkDueDate) &&
+        isValidOptionalDate(data.trafficInsuranceDueDate) &&
+        isValidOptionalDate(data.kaskoDueDate) &&
+        data.tireType in ['Yaz', 'Kış', 'Dört Mevsim'] &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidMaintenanceLog(data, userId) {
+      return data.keys().hasAll([
+          'userId',
+          'vehicleId',
+          'date',
+          'odometerKm',
+          'category',
+          'partsReplaced',
+          'fluidSpec',
+          'workshopName',
+          'totalCostTry',
+          'recommendedNextKm',
+          'notes',
+          'receiptUrl',
+          'receiptPath',
+          'receiptFileName',
+          'receiptMimeType',
+          'createdAt',
+          'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'userId',
+          'vehicleId',
+          'date',
+          'odometerKm',
+          'category',
+          'partsReplaced',
+          'fluidSpec',
+          'workshopName',
+          'totalCostTry',
+          'recommendedNextKm',
+          'notes',
+          'receiptUrl',
+          'receiptPath',
+          'receiptFileName',
+          'receiptMimeType',
+          'createdAt',
+          'updatedAt'
+        ]) &&
+        isValidId(data.userId) &&
+        data.userId == userId &&
+        data.userId == request.auth.uid &&
+        isValidId(data.vehicleId) &&
+        isValidRequiredDate(data.date) &&
+        data.odometerKm is int && data.odometerKm >= 0 && data.odometerKm <= 2000000 &&
+        data.category in ['Periyodik Bakım', 'Fren & Yürüyen', 'Lastik', 'Akü & Elektrik', 'Diğer'] &&
+        isValidPartsArray(data.partsReplaced) &&
+        isNullableString(data.fluidSpec, 80) &&
+        isNullableString(data.workshopName, 100) &&
+        isNullableNumberInRange(data.totalCostTry, 0, 5000000) &&
+        isNullableNumberInRange(data.recommendedNextKm, 0, 2500000) &&
+        data.notes is string && data.notes.size() <= 1000 &&
+        isNullableString(data.receiptUrl, 2048) &&
+        isNullableString(data.receiptPath, 300) &&
+        isNullableString(data.receiptFileName, 160) &&
+        isNullableString(data.receiptMimeType, 60) &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    // --- Collection: /users/{userId}/vehicles/{vehicleId} ---
+    match /users/{userId}/vehicles/{vehicleId} {
+      allow get: if isOwner(userId) && isValidId(userId) && isValidId(vehicleId);
+      allow list: if isOwner(userId) && resource.data.userId == request.auth.uid;
+
+      allow create: if isVerifiedOwner(userId) &&
+        isValidId(userId) &&
+        isValidId(vehicleId) &&
+        isValidVehicle(incoming(), userId) &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+
+      allow update: if isVerifiedOwner(userId) &&
+        isValidId(userId) &&
+        isValidId(vehicleId) &&
+        isValidVehicle(incoming(), userId) &&
+        incoming().userId == existing().userId &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        (
+          // Action 1: Quick odometer update
+          incoming().diff(existing()).affectedKeys().hasOnly(['currentOdometerKm', 'updatedAt']) ||
+          // Action 2: Full vehicle profile & deadlines update
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'brand',
+            'model',
+            'year',
+            'fuelType',
+            'transmission',
+            'nickname',
+            'currentOdometerKm',
+            'oilIntervalKm',
+            'oilIntervalDays',
+            'tuvturkDueDate',
+            'trafficInsuranceDueDate',
+            'kaskoDueDate',
+            'tireType',
+            'updatedAt'
+          ])
+        );
+
+      allow delete: if isVerifiedOwner(userId) && isValidId(userId) && isValidId(vehicleId);
+    }
+
+    // --- Collection: /users/{userId}/logs/{logId} ---
+    match /users/{userId}/logs/{logId} {
+      allow get: if isOwner(userId) && isValidId(userId) && isValidId(logId);
+      allow list: if isOwner(userId) && resource.data.userId == request.auth.uid;
+
+      allow create: if isVerifiedOwner(userId) &&
+        isValidId(userId) &&
+        isValidId(logId) &&
+        isValidMaintenanceLog(incoming(), userId) &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time &&
+        // Master Gate: verify referenced parent vehicle exists under the same owner
+        exists(/databases/$(database)/documents/users/$(userId)/vehicles/$(incoming().vehicleId));
+
+      allow update: if isVerifiedOwner(userId) &&
+        isValidId(userId) &&
+        isValidId(logId) &&
+        isValidMaintenanceLog(incoming(), userId) &&
+        incoming().userId == existing().userId &&
+        incoming().vehicleId == existing().vehicleId &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        (
+          // Action 1: Update receipt attachment
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'receiptUrl',
+            'receiptPath',
+            'receiptFileName',
+            'receiptMimeType',
+            'updatedAt'
+          ]) ||
+          // Action 2: Edit maintenance log details
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'date',
+            'odometerKm',
+            'category',
+            'partsReplaced',
+            'fluidSpec',
+            'workshopName',
+            'totalCostTry',
+            'recommendedNextKm',
+            'notes',
+            'receiptUrl',
+            'receiptPath',
+            'receiptFileName',
+            'receiptMimeType',
+            'updatedAt'
+          ])
+        );
+
+      allow delete: if isVerifiedOwner(userId) && isValidId(userId) && isValidId(logId);
+    }
+  }
+}
