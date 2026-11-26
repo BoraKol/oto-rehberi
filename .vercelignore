@@ -8,6 +8,8 @@ coverage
 dist
 **/*.test.ts
 firestore.rules
+storage.rules
+firebase.json
 security_spec.md
 eslint.config.mjs
 README.md

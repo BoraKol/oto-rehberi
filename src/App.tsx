@@ -39,6 +39,11 @@ const VehicleModal = lazy(() =>
 const PushReminderModal = lazy(() =>
   import('./components/PushReminderModal').then((m) => ({ default: m.PushReminderModal })),
 );
+const EmailVerificationBanner = lazy(() =>
+  import('./components/EmailVerificationBanner').then((m) => ({
+    default: m.EmailVerificationBanner,
+  })),
+);
 
 const NAV_ITEMS: ReadonlyArray<{
   id: AppTab;
@@ -67,6 +72,7 @@ export default function App() {
   const garage = useGarageData({
     firebaseUserId: session.firebaseUser?.uid ?? null,
     isDemoMode: session.isDemoMode,
+    isEmailVerified: session.isEmailVerified,
   });
 
   const [activeTab, setActiveTab] = useState<AppTab>('dashboard');
@@ -81,6 +87,7 @@ export default function App() {
   const openReminderModal = useCallback(() => setReminderModalOpen(true), []);
 
   const reminders = usePushReminders({
+    userId: session.activeUserId,
     isInWorkspace: session.isInWorkspace,
     vehicles: garage.vehicles,
     logs: garage.logs,
@@ -301,6 +308,18 @@ export default function App() {
 
           {/* Main Workspace Viewport (extra bottom clearance on mobile for fixed bottom nav) */}
           <main className="flex-1 max-w-7xl w-full mx-auto px-3.5 sm:px-6 lg:px-8 pt-5 pb-24 md:py-6">
+            {session.needsEmailVerification && (
+              <Suspense fallback={null}>
+                <EmailVerificationBanner
+                  email={session.firebaseUser?.email}
+                  checking={session.checkingVerification}
+                  resending={session.resendingVerification}
+                  cooldownSeconds={session.resendCooldownSeconds}
+                  onRefresh={session.refreshVerificationStatus}
+                  onResend={session.resendVerificationEmail}
+                />
+              </Suspense>
+            )}
             {garage.dataLoading ? (
               <WorkspaceFallback />
             ) : (
@@ -441,6 +460,7 @@ export default function App() {
               setEditingVehicle(null);
             }}
             onSave={garage.saveVehicle}
+            onDelete={garage.deleteVehicle}
           />
         </Suspense>
       )}

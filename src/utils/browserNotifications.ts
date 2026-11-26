@@ -58,6 +58,11 @@ const REMINDER_STORAGE_KEY = 'otokarne_browser_reminders_v1';
 const SENT_REMINDERS_STORAGE_KEY = 'otokarne_sent_push_reminders_v1';
 const MAX_STORED_SENT_IDS = 200;
 
+export function buildScopedStorageKey(baseKey: string, userId?: string): string {
+  const safeUid = (userId ?? '').trim().replace(/[^a-zA-Z0-9_-]/g, '').slice(0, 128);
+  return safeUid ? `${baseKey}:${safeUid}` : baseKey;
+}
+
 export function getBrowserNotificationPermission(
   win: { Notification?: { permission?: string } } | undefined = typeof window !== 'undefined'
     ? window
@@ -77,10 +82,11 @@ export function loadReminderPreference(
   storage: Pick<Storage, 'getItem'> | undefined = typeof window !== 'undefined'
     ? window.localStorage
     : undefined,
+  userId?: string,
 ): boolean {
   if (!storage) return false;
   try {
-    return storage.getItem(REMINDER_STORAGE_KEY) === 'true';
+    return storage.getItem(buildScopedStorageKey(REMINDER_STORAGE_KEY, userId)) === 'true';
   } catch {
     return false;
   }
@@ -91,10 +97,14 @@ export function saveReminderPreference(
   storage: Pick<Storage, 'setItem'> | undefined = typeof window !== 'undefined'
     ? window.localStorage
     : undefined,
+  userId?: string,
 ): void {
   if (!storage) return;
   try {
-    storage.setItem(REMINDER_STORAGE_KEY, enabled ? 'true' : 'false');
+    storage.setItem(
+      buildScopedStorageKey(REMINDER_STORAGE_KEY, userId),
+      enabled ? 'true' : 'false',
+    );
   } catch {
     // Ignore storage quota / privacy mode errors
   }
@@ -104,10 +114,11 @@ export function loadSentReminderIds(
   storage: Pick<Storage, 'getItem'> | undefined = typeof window !== 'undefined'
     ? window.localStorage
     : undefined,
+  userId?: string,
 ): Set<string> {
   if (!storage) return new Set();
   try {
-    const raw = storage.getItem(SENT_REMINDERS_STORAGE_KEY);
+    const raw = storage.getItem(buildScopedStorageKey(SENT_REMINDERS_STORAGE_KEY, userId));
     if (!raw) return new Set();
     const parsed = JSON.parse(raw);
     if (!Array.isArray(parsed)) return new Set();
@@ -122,15 +133,19 @@ export function markReminderIdsSent(
   storage: Pick<Storage, 'getItem' | 'setItem'> | undefined = typeof window !== 'undefined'
     ? window.localStorage
     : undefined,
+  userId?: string,
 ): Set<string> {
-  const current = loadSentReminderIds(storage);
+  const current = loadSentReminderIds(storage, userId);
   for (const id of ids) {
     if (id) current.add(id);
   }
   const trimmed = Array.from(current).slice(-MAX_STORED_SENT_IDS);
   if (storage) {
     try {
-      storage.setItem(SENT_REMINDERS_STORAGE_KEY, JSON.stringify(trimmed));
+      storage.setItem(
+        buildScopedStorageKey(SENT_REMINDERS_STORAGE_KEY, userId),
+        JSON.stringify(trimmed),
+      );
     } catch {
       // Ignore storage quota errors
     }
@@ -142,10 +157,11 @@ export function clearSentReminderIds(
   storage: Pick<Storage, 'removeItem'> | undefined = typeof window !== 'undefined'
     ? window.localStorage
     : undefined,
+  userId?: string,
 ): void {
   if (!storage) return;
   try {
-    storage.removeItem(SENT_REMINDERS_STORAGE_KEY);
+    storage.removeItem(buildScopedStorageKey(SENT_REMINDERS_STORAGE_KEY, userId));
   } catch {
     // Ignore storage errors
   }
@@ -421,11 +437,12 @@ export async function dispatchBrowserPushNotification(
 
 export async function requestAndEnableBrowserReminders(
   payload: BrowserNotificationPayload,
+  userId?: string,
 ): Promise<ReminderToggleResult> {
   const currentPermission = getBrowserNotificationPermission();
 
   if (currentPermission === 'unsupported' || currentPermission === 'denied') {
-    saveReminderPreference(false);
+    saveReminderPreference(false, undefined, userId);
     return { ok: false, permission: currentPermission, deliveredNative: false };
   }
 
@@ -444,11 +461,11 @@ export async function requestAndEnableBrowserReminders(
   }
 
   if (finalPermission === 'granted') {
-    saveReminderPreference(true);
+    saveReminderPreference(true, undefined, userId);
     const deliveredNative = await dispatchBrowserPushNotification(payload);
     return { ok: true, permission: 'granted', deliveredNative };
   }
 
-  saveReminderPreference(false);
+  saveReminderPreference(false, undefined, userId);
   return { ok: false, permission: finalPermission, deliveredNative: false };
 }

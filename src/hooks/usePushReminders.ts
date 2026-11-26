@@ -21,6 +21,7 @@ import {
 } from '../utils/browserNotifications';
 
 export interface UsePushRemindersParams {
+  userId: string;
   isInWorkspace: boolean;
   vehicles: readonly Vehicle[];
   logs: readonly MaintenanceLog[];
@@ -43,6 +44,7 @@ export interface PushRemindersController {
  * exact boundary timers, and localStorage deduplication without memory leaks.
  */
 export function usePushReminders({
+  userId,
   isInWorkspace,
   vehicles,
   logs,
@@ -52,14 +54,25 @@ export function usePushReminders({
     getBrowserNotificationPermission(),
   );
   const [remindersEnabled, setRemindersEnabled] = useState<boolean>(
-    () => loadReminderPreference() && getBrowserNotificationPermission() === 'granted',
+    () =>
+      loadReminderPreference(undefined, userId) &&
+      getBrowserNotificationPermission() === 'granted',
   );
   const [requestingNotif, setRequestingNotif] = useState(false);
   const [sentReminderIds, setSentReminderIds] = useState<Set<string>>(() =>
-    loadSentReminderIds(),
+    loadSentReminderIds(undefined, userId),
   );
   const [reminderClockTick, setReminderClockTick] = useState<number>(() => Date.now());
   const inFlightIdsRef = useRef<Set<string>>(new Set());
+
+  // Re-hydrate isolated per-user preferences & sent history whenever active account changes
+  useEffect(() => {
+    inFlightIdsRef.current.clear();
+    const permission = getBrowserNotificationPermission();
+    setNotifPermission(permission);
+    setRemindersEnabled(loadReminderPreference(undefined, userId) && permission === 'granted');
+    setSentReminderIds(loadSentReminderIds(undefined, userId));
+  }, [userId]);
 
   const scheduledReminders = useMemo(
     () =>
@@ -133,7 +146,7 @@ export function usePushReminders({
         }
 
         if (dispatchedIds.length > 0 && !cancelled) {
-          setSentReminderIds(markReminderIdsSent(dispatchedIds));
+          setSentReminderIds(markReminderIdsSent(dispatchedIds, undefined, userId));
         }
       } finally {
         batch.forEach((item) => inFlightIdsRef.current.delete(item.id));
@@ -143,13 +156,20 @@ export function usePushReminders({
     return () => {
       cancelled = true;
     };
-  }, [isInWorkspace, remindersEnabled, scheduledReminders, sentReminderIds, onOpenReminderModal]);
+  }, [
+    userId,
+    isInWorkspace,
+    remindersEnabled,
+    scheduledReminders,
+    sentReminderIds,
+    onOpenReminderModal,
+  ]);
 
   const toggleReminders = useCallback(async () => {
     if (requestingNotif) return;
 
     if (remindersEnabled) {
-      saveReminderPreference(false);
+      saveReminderPreference(false, undefined, userId);
       setRemindersEnabled(false);
       toast.info('3 gün önce tarayıcı bildirimleri kapatıldı.');
       return;
@@ -177,13 +197,13 @@ export function usePushReminders({
         };
       }
 
-      const result = await requestAndEnableBrowserReminders(activationPayload);
+      const result = await requestAndEnableBrowserReminders(activationPayload, userId);
       setNotifPermission(result.permission);
 
       if (result.ok) {
         setRemindersEnabled(true);
         if (dueNow.length > 0) {
-          setSentReminderIds(markReminderIdsSent([dueNow[0].id]));
+          setSentReminderIds(markReminderIdsSent([dueNow[0].id], undefined, userId));
         }
         toast.success(
           result.deliveredNative
@@ -206,7 +226,7 @@ export function usePushReminders({
     } finally {
       setRequestingNotif(false);
     }
-  }, [requestingNotif, remindersEnabled, scheduledReminders, sentReminderIds]);
+  }, [userId, requestingNotif, remindersEnabled, scheduledReminders, sentReminderIds]);
 
   const sendTestReminder = useCallback(async () => {
     const sampleReminder =
@@ -235,11 +255,11 @@ export function usePushReminders({
   }, [scheduledReminders]);
 
   const resetSentHistory = useCallback(() => {
-    clearSentReminderIds();
+    clearSentReminderIds(undefined, userId);
     inFlightIdsRef.current.clear();
     setSentReminderIds(new Set());
     toast.info('Gönderim geçmişi sıfırlandı. Yaklaşan işlemler yeniden değerlendirilecek.');
-  }, []);
+  }, [userId]);
 
   return {
     notifPermission,

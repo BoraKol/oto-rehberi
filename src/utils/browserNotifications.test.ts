@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import {
   DEFAULT_REMINDER_LEAD_DAYS,
   buildScheduledPushReminders,
+  buildScopedStorageKey,
   buildThreeDayReminderPayload,
   buildUpcomingNotificationPayload,
   clearSentReminderIds,
@@ -289,5 +290,44 @@ test('buildScheduledPushReminders schedules Dec 1 tire reminder only for summer 
   assert.equal(tireReminders[0].vehicleId, 'veh-summer');
   assert.equal(tireReminders[0].notifyDateIso, '2026-11-28');
   assert.equal(tireReminders[0].triggerState, 'due-now');
+});
+
+test('reminder preferences and sent history are strictly isolated per userId on shared browsers', () => {
+  const sharedStorage = createMemoryStorage();
+
+  assert.equal(
+    buildScopedStorageKey('otokarne_browser_reminders_v1', 'uid_alice-1'),
+    'otokarne_browser_reminders_v1:uid_alice-1',
+  );
+  assert.equal(
+    buildScopedStorageKey('otokarne_browser_reminders_v1', '../bad/key!'),
+    'otokarne_browser_reminders_v1:badkey',
+  );
+
+  saveReminderPreference(true, sharedStorage, 'uid-alice');
+  saveReminderPreference(false, sharedStorage, 'uid-bob');
+  assert.equal(loadReminderPreference(sharedStorage, 'uid-alice'), true);
+  assert.equal(loadReminderPreference(sharedStorage, 'uid-bob'), false);
+  assert.equal(loadReminderPreference(sharedStorage, 'demo-local-user'), false);
+
+  markReminderIdsSent(['veh-1:tuvturk:2027-06-14:d3'], sharedStorage, 'uid-alice');
+  markReminderIdsSent(['veh-2:periodic-oil:2027-05-01:d3'], sharedStorage, 'uid-bob');
+
+  assert.equal(
+    loadSentReminderIds(sharedStorage, 'uid-alice').has('veh-1:tuvturk:2027-06-14:d3'),
+    true,
+  );
+  assert.equal(
+    loadSentReminderIds(sharedStorage, 'uid-alice').has('veh-2:periodic-oil:2027-05-01:d3'),
+    false,
+  );
+  assert.equal(
+    loadSentReminderIds(sharedStorage, 'uid-bob').has('veh-2:periodic-oil:2027-05-01:d3'),
+    true,
+  );
+
+  clearSentReminderIds(sharedStorage, 'uid-alice');
+  assert.equal(loadSentReminderIds(sharedStorage, 'uid-alice').size, 0);
+  assert.equal(loadSentReminderIds(sharedStorage, 'uid-bob').size, 1);
 });
 

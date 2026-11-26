@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { ShieldCheck, X } from 'lucide-react';
+import { AlertTriangle, ShieldCheck, Trash2, X } from 'lucide-react';
 import { toast } from 'sonner';
 import {
   FIELD_LIMITS,
@@ -19,6 +19,7 @@ interface VehicleModalProps {
   editingVehicle: Vehicle | null;
   onClose: () => void;
   onSave: (input: VehicleInput, editingId?: string) => Promise<void>;
+  onDelete?: (vehicle: Vehicle) => Promise<void>;
 }
 
 const DEFAULT_FORM: VehicleInput = {
@@ -48,11 +49,16 @@ export function VehicleModal({
   editingVehicle,
   onClose,
   onSave,
+  onDelete,
 }: VehicleModalProps) {
   const [form, setForm] = useState<VehicleInput>(DEFAULT_FORM);
   const [saving, setSaving] = useState(false);
+  const [confirmingDelete, setConfirmingDelete] = useState(false);
+  const [deleting, setDeleting] = useState(false);
 
   useEffect(() => {
+    setConfirmingDelete(false);
+    setDeleting(false);
     if (editingVehicle) {
       setForm({
         brand: editingVehicle.brand,
@@ -99,6 +105,19 @@ export function VehicleModal({
       toast.error(err instanceof Error ? err.message : 'Araç kaydedilemedi.');
     } finally {
       setSaving(false);
+    }
+  };
+
+  const handleConfirmDelete = async () => {
+    if (!editingVehicle || !onDelete || deleting) return;
+    setDeleting(true);
+    try {
+      await onDelete(editingVehicle);
+      onClose();
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : 'Araç silinemedi.');
+    } finally {
+      setDeleting(false);
     }
   };
 
@@ -344,21 +363,84 @@ export function VehicleModal({
             />
           </div>
         </div>
+
+        {editingVehicle && onDelete && (
+          <div className="pt-4 border-t border-white/[0.08]">
+            {!confirmingDelete ? (
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 rounded-xl border border-[#EF4444]/20 bg-[#EF4444]/[0.04] px-4 py-3">
+                <div className="space-y-0.5">
+                  <div className="text-xs font-semibold text-[#FCA5A5]">Tehlikeli Bölge</div>
+                  <p className="text-[11px] text-[#94A3B8]">
+                    Bu aracı sildiğinizde tüm bakım kayıtları ve ekli fişleri de kaldırılır.
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  disabled={saving || deleting}
+                  onClick={() => setConfirmingDelete(true)}
+                  className="inline-flex items-center justify-center gap-1.5 px-3.5 py-2.5 sm:py-2 rounded-lg border border-[#EF4444]/35 bg-[#EF4444]/10 text-xs font-semibold text-[#FCA5A5] hover:bg-[#EF4444]/20 transition-colors cursor-pointer shrink-0 disabled:opacity-60"
+                >
+                  <Trash2 className="w-3.5 h-3.5" />
+                  Aracı Sil
+                </button>
+              </div>
+            ) : (
+              <div
+                role="alert"
+                className="rounded-xl border border-[#EF4444]/40 bg-[#EF4444]/10 p-4 space-y-3"
+              >
+                <div className="flex items-start gap-2.5">
+                  <AlertTriangle className="w-4 h-4 text-[#F87171] shrink-0 mt-0.5" />
+                  <div className="space-y-1">
+                    <div className="text-xs font-semibold text-[#FEE2E2]">
+                      {editingVehicle.year} {editingVehicle.brand} {editingVehicle.model} kalıcı
+                      olarak silinsin mi?
+                    </div>
+                    <p className="text-[11px] text-[#FECACA]/90 leading-relaxed">
+                      Bu araca ait tüm bakım geçmişi ve yüklenmiş servis fişleri geri alınamaz
+                      biçimde silinecektir.
+                    </p>
+                  </div>
+                </div>
+                <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-end gap-2">
+                  <button
+                    type="button"
+                    disabled={deleting}
+                    onClick={() => setConfirmingDelete(false)}
+                    className="cockpit-btn-secondary px-3.5 py-2 rounded-lg text-xs font-medium text-[#E2E8F0] cursor-pointer disabled:opacity-60"
+                  >
+                    Vazgeç
+                  </button>
+                  <button
+                    type="button"
+                    disabled={deleting}
+                    onClick={() => void handleConfirmDelete()}
+                    className="inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-lg bg-[#DC2626] hover:bg-[#B91C1C] text-xs font-semibold text-white transition-colors cursor-pointer disabled:opacity-60"
+                  >
+                    <Trash2 className="w-3.5 h-3.5" />
+                    {deleting ? 'Siliniyor...' : 'Evet, Kalıcı Olarak Sil'}
+                  </button>
+                </div>
+              </div>
+            )}
+          </div>
+        )}
       </form>
 
       {/* Sticky Footer */}
       <div className="px-5 sm:px-6 py-3.5 border-t border-white/[0.08] bg-[#0A0E17]/75 flex items-center justify-end gap-3 shrink-0">
         <button
           type="button"
+          disabled={saving || deleting}
           onClick={onClose}
-          className="cockpit-btn-secondary px-4 py-2.5 rounded-lg text-sm font-medium text-[#CBD5E1] hover:text-[#F8FAFC] cursor-pointer"
+          className="cockpit-btn-secondary px-4 py-2.5 rounded-lg text-sm font-medium text-[#CBD5E1] hover:text-[#F8FAFC] cursor-pointer disabled:opacity-60"
         >
           İptal
         </button>
         <button
           type="submit"
           form="vehicle-profile-form"
-          disabled={saving}
+          disabled={saving || deleting}
           className="cockpit-btn-primary px-5 py-2.5 rounded-lg text-sm font-semibold disabled:opacity-60 cursor-pointer"
         >
           {saving ? 'Kaydediliyor...' : editingVehicle ? 'Değişiklikleri Kaydet' : 'Aracı Ekle'}

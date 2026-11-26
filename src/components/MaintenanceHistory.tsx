@@ -1,4 +1,5 @@
 import { lazy, Suspense, useMemo, useState } from 'react';
+import { toast } from 'sonner';
 import {
   AlertTriangle,
   ArrowDownWideNarrow,
@@ -183,6 +184,8 @@ export function MaintenanceHistory({
       await onDeleteLog(confirmDeleteLog);
       if (selectedLog?.id === confirmDeleteLog.id) setSelectedLog(null);
       setConfirmDeleteLog(null);
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : 'Bakım kaydı silinemedi.');
     } finally {
       setDeleting(false);
     }

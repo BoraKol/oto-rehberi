@@ -143,6 +143,13 @@ export class LocalDemoGarageRepository implements IGarageRepository {
     this.emit();
   }
 
+  async deleteVehicle(vehicleId: string): Promise<void> {
+    this.vehicles = this.vehicles.filter((v) => v.id !== vehicleId);
+    this.logs = this.logs.filter((l) => l.vehicleId !== vehicleId);
+    this.persist();
+    this.emit();
+  }
+
   async createMaintenanceLog(input: MaintenanceLogInput): Promise<string> {
     const nowIso = new Date().toISOString();
     const clean = sanitizeLogPayload(input);

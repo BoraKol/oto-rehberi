@@ -111,8 +111,12 @@ Proje **Vite SPA + Vercel Serverless Functions (`api/`)** mimarisiyle doğrudan 
    - **İstemci yapılandırması (opsiyonel — boş bırakılırsa Demo Modu çalışır):**
      - `VITE_FIREBASE_API_KEY`, `VITE_FIREBASE_AUTH_DOMAIN`, `VITE_FIREBASE_PROJECT_ID`, `VITE_FIREBASE_STORAGE_BUCKET`, `VITE_FIREBASE_MESSAGING_SENDER_ID`, `VITE_FIREBASE_APP_ID`, `VITE_FIREBASE_DATABASE_ID`
 
-3. **Firebase Authorized Domains (Google Giriş İçin):**
+3. **Firebase Authorized Domains & Güvenlik Kuralları:**
    - Firebase Authentication kullanıyorsanız **Firebase Console → Authentication → Settings → Authorized domains** listesine Vercel alan adınızı (`<proje>.vercel.app` ve varsa özel alan adınızı) ekleyin.
+   - Hem Firestore hem de Storage güvenlik kurallarını ([firestore.rules](firestore.rules) ve [storage.rules](storage.rules)) Firebase projenize yayınlayın:
+     ```bash
+     firebase deploy --only firestore:rules,storage
+     ```
 
 4. **Otomatik Güvenlik & Performans Katmanı:**
    - [vercel.json](vercel.json), tüm rotalarda CSP, HSTS, `X-Frame-Options: DENY`, `COOP: same-origin-allow-popups`, `nosniff` başlıklarını ve `/assets/*`, `/brand/*` için 1 yıllık `immutable` önbellekleme kurallarını uygular.

@@ -1,0 +1,64 @@
+rules_version = '2';
+
+service firebase.storage {
+  match /b/{bucket}/o {
+    // Global Safety Net (Default-Deny)
+    match /{allPaths=**} {
+      allow read, write: if false;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isVerifiedOwner(userId) {
+      return isOwner(userId) && request.auth.token.email_verified == true;
+    }
+
+    function isValidId(id) {
+      return id is string &&
+        id.size() >= 1 &&
+        id.size() <= 128 &&
+        id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isValidReceiptFileName(fileName) {
+      return fileName is string &&
+        fileName.size() >= 1 &&
+        fileName.size() <= 145 &&
+        fileName.matches('^[a-zA-Z0-9._\\-]+$') &&
+        !fileName.matches('.*\\.\\..*');
+    }
+
+    function isValidReceiptUpload() {
+      return request.resource != null &&
+        request.resource.size > 0 &&
+        request.resource.size <= 5 * 1024 * 1024 &&
+        request.resource.contentType != null &&
+        request.resource.contentType.matches('^(image/(jpeg|png|webp)|application/pdf)$');
+    }
+
+    // Strict Per-User Receipt Isolation: /users/{userId}/receipts/{fileName}
+    match /users/{userId}/receipts/{fileName} {
+      allow read: if isOwner(userId) &&
+        isValidId(userId) &&
+        isValidReceiptFileName(fileName);
+
+      allow create: if isVerifiedOwner(userId) &&
+        isValidId(userId) &&
+        isValidReceiptFileName(fileName) &&
+        isValidReceiptUpload();
+
+      // Receipts are immutable once uploaded; replace by uploading a new file and deleting the old one
+      allow update: if false;
+
+      allow delete: if isVerifiedOwner(userId) &&
+        isValidId(userId) &&
+        isValidReceiptFileName(fileName);
+    }
+  }
+}

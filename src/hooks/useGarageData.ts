@@ -14,9 +14,13 @@ import type {
   VehicleInput,
 } from '../types/vehicle';
 
+const UNVERIFIED_WRITE_ERROR =
+  'Buluta kayıt eklemek, düzenlemek veya silmek için önce e-posta adresinizi doğrulayın.';
+
 export interface UseGarageDataParams {
   firebaseUserId: string | null;
   isDemoMode: boolean;
+  isEmailVerified?: boolean;
 }
 
 export interface GarageDataController {
@@ -28,6 +32,7 @@ export interface GarageDataController {
   garageCritical: GarageCriticalSummary;
   setActiveVehicleId: (id: string) => void;
   saveVehicle: (input: VehicleInput, editingId?: string) => Promise<void>;
+  deleteVehicle: (vehicle: Vehicle) => Promise<void>;
   updateOdometer: (vehicleId: string, newKm: number) => Promise<void>;
   saveLog: (input: MaintenanceLogInput, editingLogId?: string) => Promise<void>;
   deleteLog: (log: MaintenanceLog) => Promise<void>;
@@ -41,6 +46,7 @@ export interface GarageDataController {
 export function useGarageData({
   firebaseUserId,
   isDemoMode,
+  isEmailVerified = true,
 }: UseGarageDataParams): GarageDataController {
   const [vehicles, setVehicles] = useState<Vehicle[]>([]);
   const [logs, setLogs] = useState<MaintenanceLog[]>([]);
@@ -117,80 +123,103 @@ export function useGarageData({
     [vehicles, logs],
   );
 
+  const assertWritableRepository = useCallback(() => {
+    if (!repository) {
+      throw new Error('Aktif bir oturum bulunamadı.');
+    }
+    if (repository.mode === 'cloud' && !isEmailVerified) {
+      throw new Error(UNVERIFIED_WRITE_ERROR);
+    }
+    return repository;
+  }, [repository, isEmailVerified]);
+
   const saveVehicle = useCallback(
     async (input: VehicleInput, editingId?: string) => {
-      if (!repository) return;
+      const repo = assertWritableRepository();
       if (editingId) {
-        await repository.updateVehicleProfile(editingId, input);
+        await repo.updateVehicleProfile(editingId, input);
         toast.success(
-          repository.mode === 'cloud'
+          repo.mode === 'cloud'
             ? 'Araç bilgileri bulutta güncellendi.'
             : 'Araç bilgileri güncellendi.',
         );
       } else {
-        const newId = await repository.createVehicle(input);
+        const newId = await repo.createVehicle(input);
         setActiveVehicleId(newId);
         toast.success(`${input.year} ${input.brand} ${input.model} garajınıza eklendi.`);
       }
     },
-    [repository],
+    [assertWritableRepository],
+  );
+
+  const deleteVehicle = useCallback(
+    async (vehicle: Vehicle) => {
+      const repo = assertWritableRepository();
+      await repo.deleteVehicle(vehicle.id);
+      toast.success(
+        repo.mode === 'cloud'
+          ? `${vehicle.year} ${vehicle.brand} ${vehicle.model}, bakım kayıtları ve fişleri kalıcı olarak silindi.`
+          : `${vehicle.year} ${vehicle.brand} ${vehicle.model} ve bakım kayıtları silindi.`,
+      );
+    },
+    [assertWritableRepository],
   );
 
   const updateOdometer = useCallback(
     async (vehicleId: string, newKm: number) => {
-      if (!repository) return;
-      await repository.updateVehicleOdometer(vehicleId, newKm);
+      const repo = assertWritableRepository();
+      await repo.updateVehicleOdometer(vehicleId, newKm);
       toast.success(`Kilometre ${formatKm(newKm)} olarak güncellendi.`);
     },
-    [repository],
+    [assertWritableRepository],
   );
 
   const saveLog = useCallback(
     async (input: MaintenanceLogInput, editingLogId?: string) => {
-      if (!repository) return;
+      const repo = assertWritableRepository();
       const targetVehicle = vehicles.find((v) => v.id === input.vehicleId);
       const shouldBumpOdometer =
         targetVehicle && input.odometerKm > targetVehicle.currentOdometerKm;
 
       if (editingLogId) {
-        await repository.updateMaintenanceLog(editingLogId, input);
+        await repo.updateMaintenanceLog(editingLogId, input);
         toast.success('Bakım kaydı güncellendi.');
       } else {
-        await repository.createMaintenanceLog(input);
+        await repo.createMaintenanceLog(input);
         toast.success('Yeni bakım kaydı kaydedildi ve sayaçlar yenilendi.');
       }
 
       if (shouldBumpOdometer) {
-        await repository.updateVehicleOdometer(input.vehicleId, input.odometerKm);
+        await repo.updateVehicleOdometer(input.vehicleId, input.odometerKm);
         toast.info(`Araç kilometresi otomatik olarak ${formatKm(input.odometerKm)} yapıldı.`);
       }
     },
-    [repository, vehicles],
+    [assertWritableRepository, vehicles],
   );
 
   const deleteLog = useCallback(
     async (log: MaintenanceLog) => {
-      if (!repository) return;
-      await repository.deleteMaintenanceLog(log);
+      const repo = assertWritableRepository();
+      await repo.deleteMaintenanceLog(log);
       toast.success(
-        repository.mode === 'cloud'
+        repo.mode === 'cloud'
           ? 'Bakım kaydı ve ekli fiş kalıcı olarak silindi.'
           : 'Bakım kaydı silindi.',
       );
     },
-    [repository],
+    [assertWritableRepository],
   );
 
   const loadSampleData = useCallback(async () => {
-    if (!repository) return;
-    const newId = await repository.seedSampleData();
+    const repo = assertWritableRepository();
+    const newId = await repo.seedSampleData();
     if (newId) setActiveVehicleId(newId);
     toast.success(
-      repository.mode === 'cloud'
+      repo.mode === 'cloud'
         ? 'Örnek araç ve bakım kayıtları hesabınıza eklendi.'
         : 'Örnek araç ve bakım veri seti yeniden yüklendi.',
     );
-  }, [repository]);
+  }, [assertWritableRepository]);
 
   return {
     vehicles,
@@ -201,6 +230,7 @@ export function useGarageData({
     garageCritical,
     setActiveVehicleId,
     saveVehicle,
+    deleteVehicle,
     updateOdometer,
     saveLog,
     deleteLog,

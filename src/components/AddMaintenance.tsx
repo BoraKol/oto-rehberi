@@ -326,6 +326,8 @@ export function AddMaintenance({
         setReceiptMimeType(null);
         setAiFilledBanner(false);
       }
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : 'Bakım kaydı kaydedilemedi.');
     } finally {
       setSaving(false);
     }

@@ -23,6 +23,7 @@ export interface IGarageRepository {
   createVehicle(input: VehicleInput): Promise<string>;
   updateVehicleProfile(vehicleId: string, input: VehicleInput): Promise<void>;
   updateVehicleOdometer(vehicleId: string, newOdometerKm: number): Promise<void>;
+  deleteVehicle(vehicleId: string): Promise<void>;
   createMaintenanceLog(input: MaintenanceLogInput): Promise<string>;
   updateMaintenanceLog(logId: string, input: MaintenanceLogInput): Promise<void>;
   deleteMaintenanceLog(log: MaintenanceLog): Promise<void>;

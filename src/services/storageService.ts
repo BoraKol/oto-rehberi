@@ -201,7 +201,7 @@ export async function uploadReceiptFile(params: {
         reject(
           new Error(
             error.code === 'storage/unauthorized'
-              ? 'Dosya yükleme izni doğrulanamadı. Lütfen oturumunuzu kontrol edip tekrar deneyin.'
+              ? 'Dosya yükleme izni doğrulanamadı. E-posta adresinizin doğrulandığından ve oturumunuzun aktif olduğundan emin olun.'
               : 'Fatura dosyası yüklenemedi. Lütfen tekrar deneyin.',
           ),
         );

@@ -2,6 +2,7 @@ import {
   collection,
   deleteDoc,
   doc,
+  getDocs,
   onSnapshot,
   query,
   serverTimestamp,
@@ -9,6 +10,7 @@ import {
   Timestamp,
   updateDoc,
   where,
+  writeBatch,
   type Firestore,
 } from 'firebase/firestore';
 import { createDemoLogs, createDemoVehicles } from '../../data/demoVehicleData';
@@ -218,6 +220,43 @@ export class FirestoreGarageRepository implements IGarageRepository {
       });
     } catch (err) {
       throw mapFirestoreError(err, 'update');
+    }
+  }
+
+  async deleteVehicle(vehicleId: string): Promise<void> {
+    try {
+      // Single-field filter complies with firestore.rules `list` policy without requiring a composite index
+      const logsQuery = query(
+        collection(this.firestore, 'users', this.userId, 'logs'),
+        where('userId', '==', this.userId),
+      );
+      const logsSnapshot = await getDocs(logsQuery);
+      const vehicleLogDocs = logsSnapshot.docs.filter((d) => d.data().vehicleId === vehicleId);
+
+      // Clean up associated invoice/receipt blobs from Firebase Storage
+      for (const logDoc of vehicleLogDocs) {
+        const receiptPath = logDoc.data().receiptPath;
+        if (typeof receiptPath === 'string' && receiptPath.length > 0) {
+          await deleteReceiptFile(receiptPath);
+        }
+      }
+
+      // Delete child logs first and then the parent vehicle in chunked atomic batches (< 500 ops/batch)
+      const MAX_BATCH_OPS = 450;
+      const refsToDelete = [
+        ...vehicleLogDocs.map((d) => d.ref),
+        doc(this.firestore, 'users', this.userId, 'vehicles', vehicleId),
+      ];
+
+      for (let i = 0; i < refsToDelete.length; i += MAX_BATCH_OPS) {
+        const batch = writeBatch(this.firestore);
+        for (const targetRef of refsToDelete.slice(i, i + MAX_BATCH_OPS)) {
+          batch.delete(targetRef);
+        }
+        await batch.commit();
+      }
+    } catch (err) {
+      throw mapFirestoreError(err, 'delete');
     }
   }
 

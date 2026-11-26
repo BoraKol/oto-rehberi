@@ -5,7 +5,7 @@ import {
   signInWithEmailAndPassword,
   signInWithPopup,
 } from 'firebase/auth';
-import { Lock, Mail, ShieldCheck, X } from 'lucide-react';
+import { AlertTriangle, Lock, Mail, ShieldCheck, X } from 'lucide-react';
 import { toast } from 'sonner';
 import {
   auth,
@@ -42,11 +42,14 @@ export function AuthModal({
     setFormError(null);
   }, [initialTab, isOpen]);
 
+  const cloudAuthUnavailable = !auth || !isFirebaseConfigured;
+
   const handleGoogleLogin = async () => {
-    if (!auth || !googleProvider || !isFirebaseConfigured) {
-      toast.info('Canlı önizleme için Demo Modu başlatılıyor.');
-      onEnterDemo();
-      onClose();
+    if (cloudAuthUnavailable || !auth || !googleProvider) {
+      const msg =
+        'Bulut kimlik doğrulama servisi bu dağıtımda yapılandırılmamış. Yalnızca yerel Demo Modu kullanılabilir.';
+      setFormError(msg);
+      toast.error(msg);
       return;
     }
 
@@ -90,10 +93,11 @@ export function AuthModal({
       return;
     }
 
-    if (!auth || !isFirebaseConfigured) {
-      toast.info('Canlı önizleme için Demo Modu ile devam ediliyor.');
-      onEnterDemo();
-      onClose();
+    if (cloudAuthUnavailable || !auth) {
+      const msg =
+        'Bulut kimlik doğrulama servisi bu dağıtımda yapılandırılmamış. Gerçek hesap oluşturmak için Firebase ortam değişkenleri eklenmelidir.';
+      setFormError(msg);
+      toast.error(msg);
       return;
     }
 
@@ -175,11 +179,24 @@ export function AuthModal({
           </button>
         </div>
 
+        {cloudAuthUnavailable && (
+          <div
+            role="alert"
+            className="flex items-start gap-2.5 rounded-lg border border-[#F59E0B]/35 bg-[#F59E0B]/10 px-3.5 py-2.5 text-xs text-[#FDE68A] leading-relaxed"
+          >
+            <AlertTriangle className="w-4 h-4 text-[#FBBF24] shrink-0 mt-0.5" />
+            <span>
+              Bulut hesap servisi (Firebase) bu dağıtımda yapılandırılmamış. Gerçek kullanıcı girişi
+              devre dışı; aşağıdan yerel tarayıcıda çalışan Demo Modu&apos;nu inceleyebilirsiniz.
+            </span>
+          </div>
+        )}
+
         <button
           type="button"
-          disabled={isLoading}
+          disabled={isLoading || cloudAuthUnavailable}
           onClick={() => void handleGoogleLogin()}
-          className="w-full flex items-center justify-center gap-3 px-4 py-2.5 rounded-lg bg-gradient-to-b from-[#FFFFFF] to-[#E2E8F0] text-[#090C12] text-sm font-semibold shadow-[0_8px_20px_-10px_rgba(255,255,255,0.35)] hover:brightness-105 transition-all disabled:opacity-60 cursor-pointer"
+          className="w-full flex items-center justify-center gap-3 px-4 py-2.5 rounded-lg bg-gradient-to-b from-[#FFFFFF] to-[#E2E8F0] text-[#090C12] text-sm font-semibold shadow-[0_8px_20px_-10px_rgba(255,255,255,0.35)] hover:brightness-105 transition-all disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer"
         >
           <svg className="w-4 h-4 shrink-0" viewBox="0 0 24 24" aria-hidden="true">
             <path
@@ -279,8 +296,8 @@ export function AuthModal({
 
           <button
             type="submit"
-            disabled={isLoading}
-            className="cockpit-btn-primary w-full py-2.5 px-4 rounded-lg text-sm font-semibold disabled:opacity-60 cursor-pointer"
+            disabled={isLoading || cloudAuthUnavailable}
+            className="cockpit-btn-primary w-full py-2.5 px-4 rounded-lg text-sm font-semibold disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer"
           >
             {isLoading
               ? 'İşleniyor...'

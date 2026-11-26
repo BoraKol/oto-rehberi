@@ -194,6 +194,8 @@ export function Dashboard({
     try {
       await onUpdateOdometer(activeVehicle.id, parsed);
       setOdoModalOpen(false);
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : 'Kilometre güncellenemedi.');
     } finally {
       setUpdatingOdo(false);
     }
@@ -203,6 +205,8 @@ export function Dashboard({
     setSeeding(true);
     try {
       await onLoadSampleData();
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : 'Örnek veri yüklenemedi.');
     } finally {
       setSeeding(false);
     }
@@ -233,10 +237,13 @@ export function Dashboard({
             <Gauge className="w-6 h-6" />
           </div>
           <div className="space-y-2">
-            <h2 className="text-xl font-bold text-[#F8FAFC]">Garajınız Henüz Boş</h2>
+            <h2 className="text-xl font-bold text-[#F8FAFC]">
+              {isDemoMode ? 'Demo Garajınız Boş' : 'Kişisel Garajınız Hazır'}
+            </h2>
             <p className="text-sm text-[#94A3B8] max-w-md mx-auto leading-relaxed">
-              İlk aracınızı ekleyerek bakım sayaçlarını ve akıllı öngörüleri başlatın ya da tüm
-              özellikleri keşfetmek için örnek veri setini yükleyin.
+              {isDemoMode
+                ? 'Kendi aracınızı ekleyebilir veya tüm özellikleri keşfetmek için örnek demo veri setini yeniden yükleyebilirsiniz.'
+                : 'Araç ve bakım verileriniz yalnızca kendi hesabınıza özel olarak güvenle saklanır. İlk aracınızı ekleyerek sayaçları ve akıllı öngörüleri başlatın.'}
             </p>
           </div>
           <div className="flex flex-wrap items-center justify-center gap-3 pt-2">
@@ -248,15 +255,17 @@ export function Dashboard({
               <Plus className="w-4 h-4" />
               İlk Aracını Ekle
             </button>
-            <button
-              type="button"
-              disabled={seeding}
-              onClick={() => void handleLoadDemo()}
-              className="inline-flex items-center gap-2 px-5 py-2.5 rounded-lg cockpit-btn-secondary text-[#F8FAFC] text-sm font-medium cursor-pointer disabled:opacity-60"
-            >
-              <Database className="w-4 h-4 text-[#F59E0B]" />
-              {seeding ? 'Yükleniyor...' : 'Örnek Veri Yükle'}
-            </button>
+            {isDemoMode && (
+              <button
+                type="button"
+                disabled={seeding}
+                onClick={() => void handleLoadDemo()}
+                className="inline-flex items-center gap-2 px-5 py-2.5 rounded-lg cockpit-btn-secondary text-[#F8FAFC] text-sm font-medium cursor-pointer disabled:opacity-60"
+              >
+                <Database className="w-4 h-4 text-[#F59E0B]" />
+                {seeding ? 'Yükleniyor...' : 'Örnek Veri Yükle'}
+              </button>
+            )}
           </div>
         </div>
       </div>
