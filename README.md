@@ -93,6 +93,33 @@ Uygulama varsayılan olarak **[http://localhost:3000](http://localhost:3000)** a
 
 ---
 
+## ☁️ Vercel Deploy Rehberi (Üretim)
+
+Proje **Vite SPA + Vercel Serverless Functions (`api/`)** mimarisiyle doğrudan Vercel'de çalışacak şekilde yapılandırılmıştır ([vercel.json](vercel.json)):
+
+1. **Git Deposunu Vercel'e Bağlayın:**
+   - Framework Preset: **Vite** (otomatik algılanır)
+   - Build Command: `npm run build`
+   - Output Directory: `dist`
+   - Node.js Runtime: `24.x` (`package.json` → `engines.node` ile sabitlenmiştir)
+   - `package-lock.json` dosyasını mutlaka git deposuna dahil edin (tutarlı ve çakışmasız `npm ci` kurulumları için).
+
+2. **Vercel Project Settings → Environment Variables:**
+   - **Sunucu gizli anahtarları (Production & Preview):**
+     - `GEMINI_API_KEY`: Gemini API anahtarınız (asla `VITE_` ön eki eklemeyin)
+     - `GEMINI_MODEL`: `gemini-2.5-flash` (opsiyonel)
+   - **İstemci yapılandırması (opsiyonel — boş bırakılırsa Demo Modu çalışır):**
+     - `VITE_FIREBASE_API_KEY`, `VITE_FIREBASE_AUTH_DOMAIN`, `VITE_FIREBASE_PROJECT_ID`, `VITE_FIREBASE_STORAGE_BUCKET`, `VITE_FIREBASE_MESSAGING_SENDER_ID`, `VITE_FIREBASE_APP_ID`, `VITE_FIREBASE_DATABASE_ID`
+
+3. **Firebase Authorized Domains (Google Giriş İçin):**
+   - Firebase Authentication kullanıyorsanız **Firebase Console → Authentication → Settings → Authorized domains** listesine Vercel alan adınızı (`<proje>.vercel.app` ve varsa özel alan adınızı) ekleyin.
+
+4. **Otomatik Güvenlik & Performans Katmanı:**
+   - [vercel.json](vercel.json), tüm rotalarda CSP, HSTS, `X-Frame-Options: DENY`, `COOP: same-origin-allow-popups`, `nosniff` başlıklarını ve `/assets/*`, `/brand/*` için 1 yıllık `immutable` önbellekleme kurallarını uygular.
+   - `/api/health` ve `/api/parse-mechanic-note` uç noktaları `server/` altındaki ortak iş mantığını kullanarak Vercel Serverless Functions üzerinde 16 KB gövde sınırı, hız limitleyici ve KVKK maskeleme ile çalışır.
+
+---
+
 ## 🔐 Güvenlik ve Gizli Anahtar Yönetimi
 
 - **`.env` İzolasyonu:** Tüm gizli anahtarlar yalnızca yerel `.env` dosyasında saklanır. `.gitignore` dosyası `.env`, `.env.*`, `serviceAccountKey*.json` ve özel anahtar dosyalarını (`*.pem`, `*.key`) git takibi dışında tutar.

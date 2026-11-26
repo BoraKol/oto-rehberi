@@ -4,44 +4,51 @@
   "version": "1.0.0",
   "description": "Akıllı araç bakım, muayene, sigorta takip ve A4 satış karnesi uygulaması.",
   "type": "module",
+  "engines": {
+    "node": "24.x"
+  },
   "scripts": {
     "dev": "tsx server.ts",
-    "start": "NODE_ENV=production tsx server.ts",
+    "start": "node -e \"process.env.NODE_ENV='production';const cp=require('node:child_process');const r=cp.spawnSync(process.platform==='win32'?'npx.cmd':'npx',['tsx','server.ts'],{stdio:'inherit',shell:process.platform==='win32'});process.exit(r.status??1);\"",
     "build": "vite build",
     "preview": "vite preview",
     "clean": "node -e \"require('node:fs').rmSync('dist', { recursive: true, force: true })\"",
     "typecheck": "tsc --noEmit",
     "lint": "tsc --noEmit && eslint firestore.rules",
-    "test": "node -e \"const fs=require('node:fs'),path=require('node:path'),cp=require('node:child_process');const walk=(d)=>fs.existsSync(d)?fs.readdirSync(d,{withFileTypes:true}).flatMap((e)=>e.isDirectory()?walk(path.join(d,e.name)):e.name.endsWith('.test.ts')?[path.join(d,e.name)]:[]):[];const files=[...walk('src'),...walk('server'),'firestore.rules.test.ts'];const r=cp.spawnSync(process.platform==='win32'?'npx.cmd':'npx',['tsx','--test',...files],{stdio:'inherit',shell:process.platform==='win32'});process.exit(r.status??1);\""
+    "test": "node -e \"const fs=require('node:fs'),path=require('node:path'),cp=require('node:child_process');const walk=(d)=>fs.existsSync(d)?fs.readdirSync(d,{withFileTypes:true}).flatMap((e)=>e.isDirectory()?walk(path.join(d,e.name)):e.name.endsWith('.test.ts')?[path.join(d,e.name)]:[]):[];const files=[...walk('src'),...walk('server'),...walk('api'),'firestore.rules.test.ts'];const r=cp.spawnSync(process.platform==='win32'?'npx.cmd':'npx',['tsx','--test',...files],{stdio:'inherit',shell:process.platform==='win32'});process.exit(r.status??1);\"",
+    "verify": "npm run lint && npm test && npm run build"
   },
   "dependencies": {
     "@google/genai": "^3.6.1",
-    "dotenv": "^17.2.3",
-    "express": "^4.21.2",
+    "dotenv": "^17.4.2",
+    "express": "^4.22.3",
     "firebase": "^13.4.0",
     "html2canvas-pro": "^2.6.4",
     "jspdf": "^4.2.1",
     "lucide-react": "^0.546.0",
-    "react": "^19.0.1",
-    "react-dom": "^19.0.1",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "react-is": "^19.3.1",
     "recharts": "^3.11.1",
     "sonner": "^2.0.8",
     "three": "^0.187.0"
   },
   "devDependencies": {
     "@firebase/eslint-plugin-security-rules": "^0.0.2",
-    "@tailwindcss/vite": "^4.3.3",
-    "@types/express": "^4.17.21",
-    "@types/node": "^22.14.0",
-    "@types/react": "^19.3.0",
+    "@tailwindcss/vite": "^4.3.5",
+    "@types/express": "^4.17.25",
+    "@types/node": "^22.20.7",
+    "@types/react": "^19.3.3",
     "@types/react-dom": "^19.3.0",
     "@types/three": "^0.187.0",
-    "@vitejs/plugin-react": "^6.1.1",
-    "esbuild": "^0.25.0",
+    "@vitejs/plugin-react": "^6.3.0",
     "eslint": "^10.15.0",
-    "tailwindcss": "^4.3.3",
-    "tsx": "^4.21.0",
+    "tailwindcss": "^4.3.5",
+    "tsx": "^4.23.15",
     "typescript": "^7.0.2",
-    "vite": "^8.3.0"
+    "vite": "^8.4.0"
+  },
+  "overrides": {
+    "@grpc/grpc-js": "^1.14.7"
   }
 }

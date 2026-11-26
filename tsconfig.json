@@ -19,6 +19,6 @@
     "allowImportingTsExtensions": true,
     "noEmit": true
   },
-  "include": ["src", "server", "server.ts", "vite.config.ts", "firestore.rules.test.ts"],
+  "include": ["src", "server", "api", "server.ts", "vite.config.ts", "firestore.rules.test.ts"],
   "exclude": ["dist", "node_modules"]
 }

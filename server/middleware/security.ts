@@ -118,13 +118,15 @@ export function createRateLimitMiddleware(limiter: SlidingWindowRateLimiter): Re
 export function createSecurityHeadersMiddleware(isProduction: boolean): RequestHandler {
   const cspDirectives = [
     "default-src 'self'",
-    // Vite dev HMR injects inline preamble; production bundle is strict self
-    isProduction ? "script-src 'self'" : "script-src 'self' 'unsafe-inline' 'unsafe-eval'",
+    // Vite dev HMR injects inline preamble; production bundle allows self + Google Auth popup helper
+    isProduction
+      ? "script-src 'self' https://apis.google.com"
+      : "script-src 'self' 'unsafe-inline' 'unsafe-eval' https://apis.google.com",
     "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
     "font-src 'self' https://fonts.gstatic.com data:",
     "img-src 'self' data: blob: https://firebasestorage.googleapis.com https://*.firebasestorage.app https://lh3.googleusercontent.com",
     "connect-src 'self' ws: wss: https://*.googleapis.com https://*.firebaseio.com https://*.firebaseapp.com https://firebasestorage.googleapis.com https://*.firebasestorage.app https://identitytoolkit.googleapis.com https://securetoken.googleapis.com",
-    "frame-src 'self' blob: data: https://*.firebaseapp.com https://accounts.google.com",
+    "frame-src 'self' blob: data: https://*.firebaseapp.com https://accounts.google.com https://apis.google.com",
     "object-src 'none'",
     "base-uri 'self'",
     "form-action 'self'",

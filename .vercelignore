@@ -1,0 +1,13 @@
+# Keep secrets, tests, docs, and local artifacts out of Vercel uploads
+.env
+.env.*
+!.env.example
+.git
+.playwright-cli
+coverage
+dist
+**/*.test.ts
+firestore.rules
+security_spec.md
+eslint.config.mjs
+README.md
