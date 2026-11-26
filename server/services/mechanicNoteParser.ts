@@ -5,7 +5,7 @@ import {
   type MaintenanceCategory,
   type ParsedNote,
 } from '../../src/types/vehicle.ts';
-import { isConfiguredSecret } from '../config.ts';
+import { isConfiguredSecret, resolveSafeGeminiModel } from '../config.ts';
 
 export type ParserErrorCode =
   | 'INVALID_INPUT'
@@ -190,7 +190,7 @@ export class GeminiMechanicNoteParser implements IMechanicNoteParser {
 
   constructor(options: { apiKey: string; modelName: string; timeoutMs?: number }) {
     this.apiKey = options.apiKey;
-    this.modelName = options.modelName;
+    this.modelName = resolveSafeGeminiModel(options.modelName);
     this.timeoutMs = options.timeoutMs ?? 25_000;
   }
 

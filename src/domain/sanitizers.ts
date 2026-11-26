@@ -11,6 +11,7 @@ import {
   type TransmissionType,
   type VehicleInput,
 } from '../types/vehicle';
+import { isSafeReceiptUrl } from './formatters';
 
 export type DataOperationType = 'create' | 'update' | 'delete' | 'list' | 'get' | 'write';
 
@@ -85,6 +86,18 @@ export function sanitizeVehiclePayload(input: VehicleInput): VehicleInput {
   };
 }
 
+function sanitizeReceiptUrl(rawUrl: string | null | undefined): string | null {
+  if (!rawUrl) return null;
+  const trimmed = rawUrl.trim();
+  if (!isSafeReceiptUrl(trimmed)) return null;
+  const maxLen = trimmed.startsWith('https://')
+    ? FIELD_LIMITS.RECEIPT_HTTPS_URL_MAX
+    : FIELD_LIMITS.RECEIPT_URL_MAX;
+  // Never slice a base64 data URL (truncation would silently corrupt binary payloads)
+  if (trimmed.length > maxLen) return null;
+  return trimmed;
+}
+
 export function sanitizeLogPayload(input: MaintenanceLogInput): MaintenanceLogInput {
   const cleanedParts = (input.partsReplaced ?? [])
     .map((p) => p.trim().slice(0, FIELD_LIMITS.PART_ITEM_MAX))
@@ -121,10 +134,7 @@ export function sanitizeLogPayload(input: MaintenanceLogInput): MaintenanceLogIn
         ? Math.max(0, Math.min(2_500_000, Math.round(input.recommendedNextKm)))
         : null,
     notes: (input.notes ?? '').trim().slice(0, FIELD_LIMITS.NOTES_MAX),
-    receiptUrl:
-      input.receiptUrl && input.receiptUrl.length > 0
-        ? input.receiptUrl.slice(0, FIELD_LIMITS.RECEIPT_URL_MAX)
-        : null,
+    receiptUrl: sanitizeReceiptUrl(input.receiptUrl),
     receiptPath:
       input.receiptPath && input.receiptPath.length > 0
         ? input.receiptPath.slice(0, FIELD_LIMITS.RECEIPT_PATH_MAX)

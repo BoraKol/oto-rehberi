@@ -4,8 +4,10 @@ import { getFirestore, type Firestore } from 'firebase/firestore';
 import { getStorage, type FirebaseStorage } from 'firebase/storage';
 import { resolveFirebaseConfig } from './firebaseConfigResolver';
 
+const hasViteEnv = typeof import.meta !== 'undefined' && Boolean(import.meta.env);
+
 const resolvedConfig = resolveFirebaseConfig(
-  typeof import.meta !== 'undefined' && import.meta.env
+  hasViteEnv
     ? {
         VITE_FIREBASE_API_KEY: import.meta.env.VITE_FIREBASE_API_KEY,
         VITE_FIREBASE_AUTH_DOMAIN: import.meta.env.VITE_FIREBASE_AUTH_DOMAIN,
@@ -20,6 +22,17 @@ const resolvedConfig = resolveFirebaseConfig(
 
 export const isFirebaseConfigured = Boolean(resolvedConfig);
 
+/**
+ * Firebase Storage requires the Blaze plan; by default OtoKarne runs 100% free on the Spark plan
+ * using progressive client-side compressed inline receipts stored inside each user's own Firestore logs.
+ * Set `VITE_FIREBASE_STORAGE_ENABLED=true` only if you have enabled Firebase Storage on Blaze.
+ */
+export const isCloudStorageEnabled = Boolean(
+  resolvedConfig &&
+    hasViteEnv &&
+    String(import.meta.env.VITE_FIREBASE_STORAGE_ENABLED ?? '').trim().toLowerCase() === 'true',
+);
+
 let app: FirebaseApp | null = null;
 let auth: Auth | null = null;
 let db: Firestore | null = null;
@@ -33,7 +46,7 @@ if (resolvedConfig) {
     db = resolvedConfig.firestoreDatabaseId
       ? getFirestore(app, resolvedConfig.firestoreDatabaseId)
       : getFirestore(app);
-    storage = getStorage(app);
+    storage = isCloudStorageEnabled ? getStorage(app) : null;
     googleProvider = new GoogleAuthProvider();
     googleProvider.setCustomParameters({ prompt: 'select_account' });
   } catch (err) {

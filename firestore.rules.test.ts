@@ -33,6 +33,15 @@ test('rules enforce action-based update patterns and immutable fields', () => {
   assert.match(rulesContent, /incoming\(\)\.updatedAt == request\.time/);
 });
 
+test('rules strictly whitelist safe HTTPS and Spark inline base64 receipt URLs while blocking SVG/HTML XSS', () => {
+  assert.match(rulesContent, /function isValidReceiptUrl\(val\)/);
+  assert.match(rulesContent, /val\[0:8\] == 'https:\/\/'/);
+  assert.match(rulesContent, /val\.size\(\) <= 350000/);
+  assert.match(rulesContent, /val\[0:23\] == 'data:image\/jpeg;base64,'/);
+  assert.match(rulesContent, /val\[0:28\] == 'data:application\/pdf;base64,'/);
+  assert.doesNotMatch(rulesContent, /image\/svg\+xml|text\/html/);
+});
+
 test('Dirty Dozen payload validation mirrors schema limits verbatim', () => {
   const dirtyPayloads = [
     { name: 'ID Poisoning (>128 chars)', valid: FIELD_LIMITS.ID_PATTERN.test('a'.repeat(129)) && 'a'.repeat(129).length <= FIELD_LIMITS.ID_MAX },

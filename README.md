@@ -65,7 +65,7 @@ cp .env.example .env
 ```env
 # Sunucu tarafı gizli anahtar (tarayıcıya asla gönderilmez)
 GEMINI_API_KEY=your_gemini_api_key
-GEMINI_MODEL=gemini-2.5-flash
+GEMINI_MODEL=gemini-3.8-flash
 
 # Uygulama portu ve adresi
 PORT=3000
@@ -107,16 +107,17 @@ Proje **Vite SPA + Vercel Serverless Functions (`api/`)** mimarisiyle doğrudan 
 2. **Vercel Project Settings → Environment Variables:**
    - **Sunucu gizli anahtarları (Production & Preview):**
      - `GEMINI_API_KEY`: Gemini API anahtarınız (asla `VITE_` ön eki eklemeyin)
-     - `GEMINI_MODEL`: `gemini-2.5-flash` (opsiyonel)
+     - `GEMINI_MODEL`: `gemini-3.8-flash` (opsiyonel — 3.5 altı modeller otomatik engellenir)
    - **İstemci yapılandırması (opsiyonel — boş bırakılırsa Demo Modu çalışır):**
      - `VITE_FIREBASE_API_KEY`, `VITE_FIREBASE_AUTH_DOMAIN`, `VITE_FIREBASE_PROJECT_ID`, `VITE_FIREBASE_STORAGE_BUCKET`, `VITE_FIREBASE_MESSAGING_SENDER_ID`, `VITE_FIREBASE_APP_ID`, `VITE_FIREBASE_DATABASE_ID`
 
 3. **Firebase Authorized Domains & Güvenlik Kuralları:**
    - Firebase Authentication kullanıyorsanız **Firebase Console → Authentication → Settings → Authorized domains** listesine Vercel alan adınızı (`<proje>.vercel.app` ve varsa özel alan adınızı) ekleyin.
-   - Hem Firestore hem de Storage güvenlik kurallarını ([firestore.rules](firestore.rules) ve [storage.rules](storage.rules)) Firebase projenize yayınlayın:
+   - **Ücretsiz Spark Planı (Varsayılan — \$0):** Fatura/fiş görselleri tarayıcıda otomatik sıkıştırılarak (EXIF temizlenmiş, ≤ 350 KB) kullanıcının kendi Firestore kaydında güvenle saklanır; yalnızca [firestore.rules](firestore.rules) kurallarını yayınlamanız yeterlidir:
      ```bash
-     firebase deploy --only firestore:rules,storage
+     firebase deploy --only firestore:rules
      ```
+   - *(Opsiyonel — Blaze Planı):* Harici Firebase Storage kullanmak isterseniz ortam değişkenlerine `VITE_FIREBASE_STORAGE_ENABLED=true` ekleyin ve `firebase deploy --only firestore:rules,storage` çalıştırın.
 
 4. **Otomatik Güvenlik & Performans Katmanı:**
    - [vercel.json](vercel.json), tüm rotalarda CSP, HSTS, `X-Frame-Options: DENY`, `COOP: same-origin-allow-popups`, `nosniff` başlıklarını ve `/assets/*`, `/brand/*` için 1 yıllık `immutable` önbellekleme kurallarını uygular.

@@ -44,6 +44,26 @@ service cloud.firestore {
       return val == null || (val is string && val.size() <= maxLen);
     }
 
+    // Allows either a short HTTPS URL (optional Blaze Storage) or a compressed Spark-plan inline base64 receipt
+    // strictly whitelisted to safe raster image / PDF MIME prefixes (O(1) prefix checks, blocks SVG/HTML XSS).
+    function isValidReceiptUrl(val) {
+      return val == null || (
+        val is string &&
+        (
+          (val.size() >= 8 && val.size() <= 2048 && val[0:8] == 'https://') ||
+          (
+            val.size() <= 350000 &&
+            (
+              (val.size() >= 23 && val[0:23] == 'data:image/jpeg;base64,') ||
+              (val.size() >= 22 && val[0:22] == 'data:image/png;base64,') ||
+              (val.size() >= 23 && val[0:23] == 'data:image/webp;base64,') ||
+              (val.size() >= 28 && val[0:28] == 'data:application/pdf;base64,')
+            )
+          )
+        )
+      );
+    }
+
     function isNullableNumberInRange(val, minVal, maxVal) {
       return val == null || ((val is int || val is float) && val >= minVal && val <= maxVal);
     }
@@ -164,7 +184,7 @@ service cloud.firestore {
         isNullableNumberInRange(data.totalCostTry, 0, 5000000) &&
         isNullableNumberInRange(data.recommendedNextKm, 0, 2500000) &&
         data.notes is string && data.notes.size() <= 1000 &&
-        isNullableString(data.receiptUrl, 2048) &&
+        isValidReceiptUrl(data.receiptUrl) &&
         isNullableString(data.receiptPath, 300) &&
         isNullableString(data.receiptFileName, 160) &&
         isNullableString(data.receiptMimeType, 60) &&

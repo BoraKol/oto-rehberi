@@ -13,6 +13,7 @@ import { isSafeReceiptUrl } from '../domain/formatters';
 import { parseMechanicNoteWithAI } from '../services/geminiMechanicParser';
 import {
   deleteReceiptFile,
+  isUsingInlineReceiptStorage,
   uploadReceiptFile,
   validateReceiptFile,
 } from '../services/storageService';
@@ -202,9 +203,11 @@ export function AddMaintenance({
     setPartsReplaced(partsReplaced.filter((p) => p !== part));
   };
 
+  const inlineReceiptMode = isUsingInlineReceiptStorage(isDemoMode);
+
   const handleFileSelected = async (file: File | null) => {
     if (!file) return;
-    const err = validateReceiptFile(file);
+    const err = validateReceiptFile(file, { inlineMode: inlineReceiptMode });
     if (err) {
       toast.error(err);
       return;
@@ -219,9 +222,9 @@ export function AddMaintenance({
     });
 
     toast.promise(uploadPromise, {
-      loading: isDemoMode
-        ? 'Fatura görseli yerel önizleme için hazırlanıyor...'
-        : 'Fatura dijital arşivinize yükleniyor...',
+      loading: inlineReceiptMode
+        ? 'Fatura sıkıştırılıp dijital arşive hazırlanıyor...'
+        : 'Fatura bulut depolamaya yükleniyor...',
       success: 'Servis fişi başarıyla eklendi.',
       error: (e) => (e instanceof Error ? e.message : 'Fatura yüklenemedi.'),
     });
@@ -620,7 +623,9 @@ export function AddMaintenance({
               Servis Faturası / Fiş veya Kilometre Fotoğrafı
             </span>
             <span className="text-[11px] font-mono text-[#64748B]">
-              JPG, PNG, WEBP, PDF · Maks. 5 MB
+              {inlineReceiptMode
+                ? 'JPG, PNG, WEBP (oto. sıkıştırma) · PDF ≤ 250 KB'
+                : 'JPG, PNG, WEBP, PDF · Maks. 5 MB'}
             </span>
           </div>
 

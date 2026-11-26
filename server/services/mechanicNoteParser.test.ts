@@ -1,6 +1,11 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
+  DEFAULT_GEMINI_MODEL,
+  isAllowedGeminiModel,
+  resolveSafeGeminiModel,
+} from '../config.ts';
+import {
   GeminiMechanicNoteParser,
   ParserServiceError,
   redactKvkkPii,
@@ -43,8 +48,10 @@ test('sanitizeParsedNote clamps out-of-range values and enforces category whitel
 test('GeminiMechanicNoteParser rejects short/long input and missing API key with typed errors', async () => {
   const parser = new GeminiMechanicNoteParser({
     apiKey: '',
-    modelName: 'gemini-2.5-flash',
+    modelName: 'gemini-3.8-flash',
   });
+
+  assert.equal(parser.modelName, 'gemini-3.8-flash');
 
   await assert.rejects(
     () => parser.parse({ text: 'ab', currentOdometerKm: null }),
@@ -55,4 +62,42 @@ test('GeminiMechanicNoteParser rejects short/long input and missing API key with
     () => parser.parse({ text: '120000 km yağ ve filtre değişimi yapıldı', currentOdometerKm: 120000 }),
     (err: unknown) => err instanceof ParserServiceError && err.code === 'API_KEY_MISSING' && err.statusCode === 503,
   );
+});
+
+test('Gemini model policy strictly blocks models below 3.5 and defaults to stable gemini-3.8-flash', () => {
+  assert.equal(DEFAULT_GEMINI_MODEL, 'gemini-3.8-flash');
+
+  // Blocked legacy / below-3.5 models
+  for (const legacy of [
+    'gemini-1.5-flash',
+    'gemini-2.0-flash',
+    'gemini-2.5-flash',
+    'gemini-2.5-pro',
+    'gemini-3-flash-preview',
+    'gemini-3.1-flash-lite',
+    'gemini-3.4-flash',
+    'invalid-model',
+  ]) {
+    assert.equal(isAllowedGeminiModel(legacy), false, `Should reject ${legacy}`);
+    assert.equal(resolveSafeGeminiModel(legacy), DEFAULT_GEMINI_MODEL);
+  }
+
+  // Allowed >= 3.5 stable and newer generation models
+  for (const allowed of [
+    'gemini-3.5-flash',
+    'gemini-3.6-flash',
+    'gemini-3.7-flash',
+    'gemini-3.8-flash',
+    'gemini-4-carbon',
+  ]) {
+    assert.equal(isAllowedGeminiModel(allowed), true, `Should allow ${allowed}`);
+    assert.equal(resolveSafeGeminiModel(allowed), allowed);
+  }
+
+  // Parser constructor also enforces the minimum model floor
+  const legacyParser = new GeminiMechanicNoteParser({
+    apiKey: '',
+    modelName: 'gemini-2.5-flash',
+  });
+  assert.equal(legacyParser.modelName, DEFAULT_GEMINI_MODEL);
 });
