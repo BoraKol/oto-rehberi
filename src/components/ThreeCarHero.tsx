@@ -2,6 +2,8 @@ import { useEffect, useRef, useState } from 'react';
 import { Gauge } from 'lucide-react';
 import * as THREE from 'three';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+import type { ThemeThreeScenePalette } from '../domain/themes';
+import { useTheme } from '../hooks/useTheme';
 
 function detectWebGLSupport(): { supported: boolean; isSoftware: boolean } {
   try {
@@ -47,15 +49,16 @@ function createContactShadowTexture(): THREE.CanvasTexture {
   return tex;
 }
 
-function buildProceduralCoupe(): {
+function buildProceduralCoupe(bodyPaintHex: number): {
   carGroup: THREE.Group;
   wheels: THREE.Group[];
+  bodyPaintMat: THREE.MeshPhysicalMaterial;
 } {
   const carGroup = new THREE.Group();
   const wheels: THREE.Group[] = [];
 
   const bodyPaintMat = new THREE.MeshPhysicalMaterial({
-    color: 0x334155,
+    color: bodyPaintHex,
     metalness: 0.72,
     roughness: 0.28,
     clearcoat: 0.9,
@@ -265,14 +268,20 @@ function buildProceduralCoupe(): {
   const spineGeo = new THREE.BufferGeometry().setFromPoints(spineCurve.getPoints(32));
   carGroup.add(new THREE.Line(spineGeo, wireAmberMat));
 
-  return { carGroup, wheels };
+  return { carGroup, wheels, bodyPaintMat };
 }
 
-function buildTelemetryPlatform(): {
+function buildTelemetryPlatform(
+  gridCenterHex: number,
+  gridOuterHex: number,
+  shadowOpacity: number,
+): {
   platformGroup: THREE.Group;
   outerRing: THREE.LineLoop;
   innerRing: THREE.LineLoop;
   orbitRing: THREE.Mesh;
+  shadowMat: THREE.MeshBasicMaterial;
+  polarGrid: THREE.PolarGridHelper;
 } {
   const platformGroup = new THREE.Group();
 
@@ -282,14 +291,14 @@ function buildTelemetryPlatform(): {
   const shadowMat = new THREE.MeshBasicMaterial({
     map: shadowTex,
     transparent: true,
-    opacity: 0.72,
+    opacity: shadowOpacity,
     depthWrite: false,
   });
   const shadowPlane = new THREE.Mesh(shadowGeo, shadowMat);
   shadowPlane.position.y = 0.015;
   platformGroup.add(shadowPlane);
 
-  const polarGrid = new THREE.PolarGridHelper(3.45, 16, 6, 64, 0x475569, 0x263144);
+  const polarGrid = new THREE.PolarGridHelper(3.45, 16, 6, 64, gridCenterHex, gridOuterHex);
   polarGrid.position.y = 0.0;
   platformGroup.add(polarGrid);
 
@@ -326,7 +335,7 @@ function buildTelemetryPlatform(): {
   orbitRing.position.y = 0.72;
   platformGroup.add(orbitRing);
 
-  return { platformGroup, outerRing, innerRing, orbitRing };
+  return { platformGroup, outerRing, innerRing, orbitRing, shadowMat, polarGrid };
 }
 
 /**
@@ -359,9 +368,60 @@ function disposeSceneResources(scene: THREE.Scene): void {
   geometries.forEach((geo) => geo.dispose());
 }
 
+interface SceneThemeHandles {
+  scene: THREE.Scene;
+  camera: THREE.PerspectiveCamera;
+  renderer: THREE.WebGLRenderer;
+  hemiLight: THREE.HemisphereLight;
+  bodyPaintMat: THREE.MeshPhysicalMaterial;
+  shadowMat: THREE.MeshBasicMaterial;
+  platformGroup: THREE.Group;
+  polarGrid: THREE.PolarGridHelper;
+}
+
 export function ThreeCarHero() {
+  const { themeDef } = useTheme();
   const mountRef = useRef<HTMLDivElement | null>(null);
+  const handlesRef = useRef<SceneThemeHandles | null>(null);
+  const initialPaletteRef = useRef<{
+    palette: ThemeThreeScenePalette;
+    isLight: boolean;
+  }>({
+    palette: themeDef.threeScene,
+    isLight: themeDef.colorScheme === 'light',
+  });
   const [webglUnavailable, setWebglUnavailable] = useState(false);
+
+  // Live zero-flicker scene palette sync whenever user toggles theme (no WebGL teardown)
+  useEffect(() => {
+    const h = handlesRef.current;
+    if (!h) return;
+    const p = themeDef.threeScene;
+    const isLight = themeDef.colorScheme === 'light';
+
+    h.scene.background = new THREE.Color(p.backgroundHex);
+    h.scene.fog = new THREE.FogExp2(p.fogHex, 0.052);
+    h.renderer.toneMappingExposure = p.exposure;
+    h.hemiLight.color.setHex(p.hemiSkyHex);
+    h.hemiLight.groundColor.setHex(p.hemiGroundHex);
+    h.bodyPaintMat.color.setHex(p.bodyPaintHex);
+    h.shadowMat.opacity = isLight ? 0.34 : 0.72;
+
+    // Replace polar grid cleanly and dispose old GPU buffers immediately
+    h.platformGroup.remove(h.polarGrid);
+    h.polarGrid.geometry.dispose();
+    const oldMats = Array.isArray(h.polarGrid.material)
+      ? h.polarGrid.material
+      : [h.polarGrid.material];
+    oldMats.forEach((m) => m.dispose());
+
+    const nextGrid = new THREE.PolarGridHelper(3.45, 16, 6, 64, p.gridCenterHex, p.gridOuterHex);
+    nextGrid.position.y = 0.0;
+    h.platformGroup.add(nextGrid);
+    h.polarGrid = nextGrid;
+
+    h.renderer.render(h.scene, h.camera);
+  }, [themeDef]);
 
   useEffect(() => {
     const container = mountRef.current;
@@ -375,10 +435,11 @@ export function ThreeCarHero() {
 
     const width = Math.max(container.clientWidth, 280);
     const height = Math.max(container.clientHeight, 260);
+    const { palette: initPalette, isLight: initLight } = initialPaletteRef.current;
 
     const scene = new THREE.Scene();
-    scene.background = new THREE.Color(0x0d121b);
-    scene.fog = new THREE.FogExp2(0x0d121b, 0.052);
+    scene.background = new THREE.Color(initPalette.backgroundHex);
+    scene.fog = new THREE.FogExp2(initPalette.fogHex, 0.052);
 
     const camera = new THREE.PerspectiveCamera(35, width / height, 0.1, 80);
     camera.position.set(4.45, 2.08, 4.95);
@@ -400,7 +461,7 @@ export function ThreeCarHero() {
     renderer.setPixelRatio(isSoftware ? 1 : Math.min(window.devicePixelRatio, 2));
     renderer.outputColorSpace = THREE.SRGBColorSpace;
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    renderer.toneMappingExposure = 1.24;
+    renderer.toneMappingExposure = initPalette.exposure;
     renderer.shadowMap.enabled = !isSoftware;
     renderer.shadowMap.type = THREE.PCFSoftShadowMap;
     renderer.domElement.style.display = 'block';
@@ -416,7 +477,11 @@ export function ThreeCarHero() {
     roomEnvironment.dispose();
     pmremGenerator.dispose();
 
-    const hemiLight = new THREE.HemisphereLight(0xcbd5e1, 0x0f172a, 1.35);
+    const hemiLight = new THREE.HemisphereLight(
+      initPalette.hemiSkyHex,
+      initPalette.hemiGroundHex,
+      1.35,
+    );
     scene.add(hemiLight);
 
     const keyLight = new THREE.DirectionalLight(0xfff5e4, 2.8);
@@ -446,11 +511,27 @@ export function ThreeCarHero() {
     const stageGroup = new THREE.Group();
     scene.add(stageGroup);
 
-    const { carGroup, wheels } = buildProceduralCoupe();
+    const { carGroup, wheels, bodyPaintMat } = buildProceduralCoupe(initPalette.bodyPaintHex);
     stageGroup.add(carGroup);
 
-    const { platformGroup, outerRing, innerRing, orbitRing } = buildTelemetryPlatform();
+    const { platformGroup, outerRing, innerRing, orbitRing, shadowMat, polarGrid } =
+      buildTelemetryPlatform(
+        initPalette.gridCenterHex,
+        initPalette.gridOuterHex,
+        initLight ? 0.34 : 0.72,
+      );
     stageGroup.add(platformGroup);
+
+    handlesRef.current = {
+      scene,
+      camera,
+      renderer,
+      hemiLight,
+      bodyPaintMat,
+      shadowMat,
+      platformGroup,
+      polarGrid,
+    };
 
     if (!isSoftware) {
       renderer.compile(scene, camera);
@@ -591,6 +672,7 @@ export function ThreeCarHero() {
 
     return () => {
       disposed = true;
+      handlesRef.current = null;
       cancelScheduledFrame();
       resizeObserver.disconnect();
       intersectionObserver.disconnect();

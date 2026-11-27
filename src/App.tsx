@@ -9,9 +9,11 @@ import {
 } from 'lucide-react';
 import { Toaster, toast } from 'sonner';
 import { BrandMark } from './components/ui/BrandMark';
+import { ThemeSwitcher } from './components/ui/ThemeSwitcher';
 import { useAuthSession } from './hooks/useAuthSession';
 import { useGarageData } from './hooks/useGarageData';
 import { usePushReminders } from './hooks/usePushReminders';
+import { useTheme } from './hooks/useTheme';
 import type { AppTab, MaintenanceLog, MaintenanceLogInput, Vehicle } from './types/vehicle';
 
 // Route & modal-level code splitting for faster initial load and smaller vendor chunks
@@ -68,6 +70,7 @@ function WorkspaceFallback() {
 }
 
 export default function App() {
+  const { themeDef } = useTheme();
   const session = useAuthSession();
   const garage = useGarageData({
     firebaseUserId: session.firebaseUser?.uid ?? null,
@@ -182,7 +185,7 @@ export default function App() {
     <>
       <Toaster
         position="bottom-right"
-        theme="dark"
+        theme={themeDef.colorScheme}
         closeButton
         visibleToasts={3}
         offset={20}
@@ -263,8 +266,9 @@ export default function App() {
                 })}
               </nav>
 
-              {/* Session Controls */}
-              <div className="flex items-center gap-2 sm:gap-3 shrink-0">
+              {/* Session & Theme Controls */}
+              <div className="flex items-center gap-2 sm:gap-2.5 shrink-0">
+                <ThemeSwitcher />
                 {session.isDemoMode ? (
                   <>
                     <span className="hidden sm:inline text-xs font-mono text-[#FBBF24] whitespace-nowrap">

@@ -9,6 +9,7 @@ import {
   UploadCloud,
 } from 'lucide-react';
 import { BrandMark } from './ui/BrandMark';
+import { ThemeSwitcher } from './ui/ThemeSwitcher';
 
 const ThreeCarHero = lazy(() =>
   import('./ThreeCarHero').then((m) => ({ default: m.ThreeCarHero })),
@@ -53,7 +54,8 @@ export function LandingPage({ onOpenAuth, onEnterDemo }: LandingPageProps) {
             </a>
           </nav>
 
-          <div className="flex items-center gap-2.5 sm:gap-4 shrink-0">
+          <div className="flex items-center gap-2 sm:gap-3 shrink-0">
+            <ThemeSwitcher showLabelsOnWide />
             <button
               type="button"
               onClick={() => onOpenAuth('login')}

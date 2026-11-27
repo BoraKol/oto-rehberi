@@ -19,6 +19,7 @@ import {
   formatNumberTr,
   formatTry,
 } from '../domain/formatters';
+import { useTheme } from '../hooks/useTheme';
 import type { MaintenanceLog, Vehicle } from '../types/vehicle';
 import {
   buildMaintenanceAnalytics,
@@ -131,6 +132,8 @@ export const MaintenanceAnalyticsCard = memo(function MaintenanceAnalyticsCard({
   logs,
   onAddMaintenance,
 }: MaintenanceAnalyticsCardProps) {
+  const { themeDef } = useTheme();
+  const chartPalette = themeDef.chart;
   const [mode, setMode] = useState<AnalyticsViewMode>('spend');
   const [hoveredCategory, setHoveredCategory] = useState<string | null>(null);
 
@@ -243,17 +246,17 @@ export const MaintenanceAnalyticsCard = memo(function MaintenanceAnalyticsCard({
                   >
                     <CartesianGrid
                       strokeDasharray="3 3"
-                      stroke="rgba(148,163,184,0.08)"
+                      stroke={chartPalette.gridStroke}
                       vertical={false}
                     />
                     <XAxis
                       dataKey="shortLabel"
-                      tick={{ fill: '#94A3B8', fontSize: 11 }}
-                      axisLine={{ stroke: 'rgba(148,163,184,0.12)' }}
+                      tick={{ fill: chartPalette.tickFill, fontSize: 11 }}
+                      axisLine={{ stroke: chartPalette.axisLineStroke }}
                       tickLine={false}
                     />
                     <YAxis
-                      tick={{ fill: '#64748B', fontSize: 11 }}
+                      tick={{ fill: chartPalette.mutedTickFill, fontSize: 11 }}
                       axisLine={false}
                       tickLine={false}
                       width={42}
@@ -263,7 +266,7 @@ export const MaintenanceAnalyticsCard = memo(function MaintenanceAnalyticsCard({
                       }}
                     />
                     <Tooltip
-                      cursor={{ fill: 'rgba(148,163,184,0.05)' }}
+                      cursor={{ fill: chartPalette.barCursorFill }}
                       content={<SpendTooltip />}
                     />
                     <Bar
@@ -365,32 +368,32 @@ export const MaintenanceAnalyticsCard = memo(function MaintenanceAnalyticsCard({
                     </defs>
                     <CartesianGrid
                       strokeDasharray="3 3"
-                      stroke="rgba(148,163,184,0.08)"
+                      stroke={chartPalette.gridStroke}
                       vertical={false}
                     />
                     <XAxis
                       dataKey="periodLabel"
-                      tick={{ fill: '#94A3B8', fontSize: 11 }}
-                      axisLine={{ stroke: 'rgba(148,163,184,0.12)' }}
+                      tick={{ fill: chartPalette.tickFill, fontSize: 11 }}
+                      axisLine={{ stroke: chartPalette.axisLineStroke }}
                       tickLine={false}
                     />
                     <YAxis
-                      tick={{ fill: '#64748B', fontSize: 11 }}
+                      tick={{ fill: chartPalette.mutedTickFill, fontSize: 11 }}
                       axisLine={false}
                       tickLine={false}
                       width={44}
                       tickFormatter={(v) => formatNumberTr(Number(v))}
                     />
                     <Tooltip
-                      cursor={{ stroke: 'rgba(148,163,184,0.28)', strokeDasharray: '3 3' }}
+                      cursor={{ stroke: chartPalette.cursorStroke, strokeDasharray: '3 3' }}
                       content={<IntensityTooltip />}
                     />
                     {analytics.averageMonthlyKm !== null && (
                       <ReferenceLine
                         y={analytics.averageMonthlyKm}
-                        stroke="#94A3B8"
+                        stroke={chartPalette.referenceStroke}
                         strokeDasharray="4 4"
-                        strokeOpacity={0.45}
+                        strokeOpacity={0.5}
                       />
                     )}
                     <Area
@@ -401,14 +404,14 @@ export const MaintenanceAnalyticsCard = memo(function MaintenanceAnalyticsCard({
                       fill="url(#otokarneUsageGrad)"
                       dot={{
                         r: 3.5,
-                        fill: '#0D131F',
+                        fill: chartPalette.dotCenterFill,
                         stroke: '#38BDF8',
                         strokeWidth: 2,
                       }}
                       activeDot={{
                         r: 5.5,
                         fill: '#38BDF8',
-                        stroke: '#0B101A',
+                        stroke: chartPalette.dotCenterFill,
                         strokeWidth: 2,
                       }}
                       isAnimationActive={false}

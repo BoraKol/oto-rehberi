@@ -14,7 +14,7 @@ export function BrandMark({ size = 'md', gradientWordmark = false }: BrandMarkPr
   return (
     <span className="inline-flex items-center gap-2 sm:gap-2.5 text-base sm:text-lg font-bold tracking-tight text-[#F8FAFC] whitespace-nowrap shrink-0">
       <span
-        className={`relative inline-flex ${iconDimensions} rounded-lg overflow-hidden border border-white/[0.14] bg-[#131823] shrink-0 transition-colors group-hover:border-[#F5B038]/45`}
+        className={`theme-preserve-dark relative inline-flex ${iconDimensions} rounded-lg overflow-hidden border border-white/[0.14] bg-[#131823] shrink-0 transition-colors group-hover:border-[#F5B038]/45`}
       >
         <img
           src={BRAND_ICON_URL}

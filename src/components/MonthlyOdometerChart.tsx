@@ -11,6 +11,7 @@ import {
   YAxis,
 } from 'recharts';
 import { formatKm, formatNumberTr } from '../domain/formatters';
+import { useTheme } from '../hooks/useTheme';
 import type { MaintenanceLog, Vehicle } from '../types/vehicle';
 import {
   buildMonthlyOdometerSeries,
@@ -37,21 +38,22 @@ interface CustomDotProps {
   cx?: number;
   cy?: number;
   payload?: MonthlyOdometerPoint;
+  dotCenterFill: string;
 }
 
-function CheckpointDot({ cx, cy, payload }: CustomDotProps) {
+function CheckpointDot({ cx, cy, payload, dotCenterFill }: CustomDotProps) {
   if (typeof cx !== 'number' || typeof cy !== 'number' || !payload) return null;
 
   if (payload.isRecorded) {
     return (
       <g>
-        <circle cx={cx} cy={cy} r={5} fill="#0B0E14" stroke="#F59E0B" strokeWidth={2.5} />
+        <circle cx={cx} cy={cy} r={5} fill={dotCenterFill} stroke="#F59E0B" strokeWidth={2.5} />
         <circle cx={cx} cy={cy} r={2} fill="#F59E0B" />
       </g>
     );
   }
 
-  return <circle cx={cx} cy={cy} r={2.5} fill="#38BDF8" stroke="#0B0E14" strokeWidth={1.2} />;
+  return <circle cx={cx} cy={cy} r={2.5} fill="#38BDF8" stroke={dotCenterFill} strokeWidth={1.2} />;
 }
 
 interface CustomTooltipProps {
@@ -108,6 +110,8 @@ export const MonthlyOdometerChart = memo(function MonthlyOdometerChart({
   logs,
   onAddMaintenance,
 }: MonthlyOdometerChartProps) {
+  const { themeDef } = useTheme();
+  const chartPalette = themeDef.chart;
   const [metricMode, setMetricMode] = useState<ChartMetricMode>('cumulative');
   const [rangeMode, setRangeMode] = useState<ChartRangeMode>('12m');
 
@@ -269,14 +273,14 @@ export const MonthlyOdometerChart = memo(function MonthlyOdometerChart({
 
                 <CartesianGrid
                   strokeDasharray="3 3"
-                  stroke="rgba(148,163,184,0.08)"
+                  stroke={chartPalette.gridStroke}
                   vertical={false}
                 />
 
                 <XAxis
                   dataKey="shortLabel"
-                  tick={{ fill: '#94A3B8', fontSize: 11 }}
-                  axisLine={{ stroke: 'rgba(148,163,184,0.15)' }}
+                  tick={{ fill: chartPalette.tickFill, fontSize: 11 }}
+                  axisLine={{ stroke: chartPalette.axisLineStroke }}
                   tickLine={false}
                   interval="preserveStartEnd"
                   minTickGap={22}
@@ -284,7 +288,7 @@ export const MonthlyOdometerChart = memo(function MonthlyOdometerChart({
 
                 <YAxis
                   domain={metricMode === 'cumulative' ? cumulativeDomain : [0, 'auto']}
-                  tick={{ fill: '#94A3B8', fontSize: 11 }}
+                  tick={{ fill: chartPalette.tickFill, fontSize: 11 }}
                   axisLine={false}
                   tickLine={false}
                   width={48}
@@ -298,7 +302,7 @@ export const MonthlyOdometerChart = memo(function MonthlyOdometerChart({
                 />
 
                 <Tooltip
-                  cursor={{ stroke: '#334155', strokeDasharray: '4 4' }}
+                  cursor={{ stroke: chartPalette.cursorStroke, strokeDasharray: '4 4' }}
                   content={<OdometerTooltip metricMode={metricMode} />}
                 />
 
@@ -320,11 +324,11 @@ export const MonthlyOdometerChart = memo(function MonthlyOdometerChart({
                       : 'url(#otokarneDeltaLineGrad)'
                   }
                   strokeWidth={2.75}
-                  dot={<CheckpointDot />}
+                  dot={<CheckpointDot dotCenterFill={chartPalette.dotCenterFill} />}
                   activeDot={{
                     r: 6,
                     fill: metricMode === 'cumulative' ? '#F59E0B' : '#10B981',
-                    stroke: '#0B0E14',
+                    stroke: chartPalette.dotCenterFill,
                     strokeWidth: 2,
                   }}
                   isAnimationActive={false}

@@ -196,7 +196,7 @@ export function AuthModal({
           type="button"
           disabled={isLoading || cloudAuthUnavailable}
           onClick={() => void handleGoogleLogin()}
-          className="w-full flex items-center justify-center gap-3 px-4 py-2.5 rounded-lg bg-gradient-to-b from-[#FFFFFF] to-[#E2E8F0] text-[#090C12] text-sm font-semibold shadow-[0_8px_20px_-10px_rgba(255,255,255,0.35)] hover:brightness-105 transition-all disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer"
+          className="w-full flex items-center justify-center gap-3 px-4 py-2.5 rounded-lg bg-gradient-to-b from-[#FFFFFF] to-[#E2E8F0] border border-[#CBD5E1]/70 text-[#090C12] text-sm font-semibold shadow-[0_8px_20px_-10px_rgba(15,23,42,0.28)] hover:brightness-105 transition-all disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer"
         >
           <svg className="w-4 h-4 shrink-0" viewBox="0 0 24 24" aria-hidden="true">
             <path
