@@ -317,15 +317,15 @@ export function UpcomingCalendarTimelineCard({
                 }}
                 className={`flex flex-col items-center justify-between gap-1.5 py-2 px-1 rounded-lg border text-center transition-all cursor-pointer ${
                   isSelectedMonth
-                    ? 'bg-white/[0.09] border-white/[0.18] text-[#F8FAFC]'
+                    ? 'cockpit-tile border-[#F5B038]/70 ring-1 ring-[#F5B038]/50 text-[#F8FAFC]'
                     : hasEvents
-                      ? 'bg-[#0C121D] border-white/[0.10] text-[#CBD5E1] hover:border-white/[0.20]'
-                      : 'bg-[#090D16]/70 border-white/[0.05] text-[#64748B] hover:text-[#94A3B8] hover:border-white/[0.10]'
+                      ? 'cockpit-tile text-[#CBD5E1] hover:border-[#F5B038]/45'
+                      : 'cockpit-subsurface-muted text-[#64748B] hover:text-[#94A3B8] hover:border-white/[0.14]'
                 }`}
               >
                 <div className="leading-none">
                   <div className="text-[11px] font-medium">{month.shortLabel}</div>
-                  <div className="text-[9px] font-mono tabular-nums opacity-60 mt-0.5">
+                  <div className="text-[9px] font-mono tabular-nums opacity-65 mt-0.5">
                     {month.yearShort}
                   </div>
                 </div>
@@ -341,7 +341,7 @@ export function UpcomingCalendarTimelineCard({
                       />
                     ))
                   ) : (
-                    <span aria-hidden="true" className="w-1 h-1 rounded-full bg-white/[0.10]" />
+                    <span aria-hidden="true" className="w-1 h-1 rounded-full bg-[#94A3B8]/35" />
                   )}
                 </div>
 
@@ -381,7 +381,7 @@ export function UpcomingCalendarTimelineCard({
           {/* Monthly Calendar */}
           <div
             data-testid="timeline-month-calendar"
-            className="lg:col-span-5 bg-[#0A0E17] border border-white/[0.10] rounded-xl p-3.5 sm:p-4 space-y-3.5"
+            className="lg:col-span-5 cockpit-well rounded-xl p-3.5 sm:p-4 space-y-3.5"
           >
             <div className="flex items-center justify-between gap-2">
               <div
@@ -458,7 +458,7 @@ export function UpcomingCalendarTimelineCard({
                           ? cell.isToday
                             ? 'border-white/[0.24] bg-white/[0.05] text-[#F8FAFC] font-semibold cursor-default'
                             : 'border-transparent text-[#94A3B8] cursor-default'
-                          : 'border-transparent text-[#334155] cursor-default'
+                          : 'border-transparent text-[#64748B] opacity-40 cursor-default'
                     }`}
                   >
                     <span className="leading-none">{cell.dayOfMonth}</span>

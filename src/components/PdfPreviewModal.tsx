@@ -62,7 +62,7 @@ export function PdfPreviewModal({
       testId="pdf-preview-modal"
     >
       {/* Top Document Viewer Toolbar */}
-      <div className="px-4 sm:px-5 py-3.5 border-b border-white/[0.08] bg-[#0B0F18] flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 shrink-0">
+      <div className="px-4 sm:px-5 py-3.5 border-b border-white/[0.08] cockpit-subsurface flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 shrink-0">
         <div className="flex items-center justify-between gap-3 min-w-0">
           <div className="flex items-center gap-3 min-w-0">
             <div className="w-8 h-8 rounded-lg bg-[#F59E0B]/10 border border-[#F59E0B]/20 flex items-center justify-center text-[#F5B038] shrink-0">
@@ -107,7 +107,7 @@ export function PdfPreviewModal({
           <div
             role="group"
             aria-label="Önizleme yakınlaştırma"
-            className="inline-flex items-center gap-0.5 p-1 rounded-lg bg-[#070A11] border border-white/[0.08]"
+            className="inline-flex items-center gap-0.5 p-1 rounded-lg cockpit-well"
           >
             <button
               type="button"
@@ -180,7 +180,7 @@ export function PdfPreviewModal({
       </div>
 
       {/* Scrollable A4 Paper Preview Stage */}
-      <div className="flex-1 overflow-auto bg-[#070A11] px-3 sm:px-8 py-5 sm:py-8">
+      <div className="flex-1 overflow-auto cockpit-stage px-3 sm:px-8 py-5 sm:py-8">
         {loading ? (
           <div className="h-full min-h-[300px] flex flex-col items-center justify-center gap-3 text-center">
             <Loader2 className="w-7 h-7 text-[#F5B038] animate-spin" />
@@ -257,7 +257,7 @@ export function PdfPreviewModal({
       </div>
 
       {/* Footer Info Bar */}
-      <div className="px-4 sm:px-5 py-2.5 border-t border-white/[0.08] bg-[#0B0F18] flex items-center justify-between gap-3 text-[11px] text-[#64748B] shrink-0">
+      <div className="px-4 sm:px-5 py-2.5 border-t border-white/[0.08] cockpit-subsurface flex items-center justify-between gap-3 text-[11px] text-[#64748B] shrink-0">
         <span>
           Önizlenen sayfa yerleşimi, indirilecek PDF dosyası ve A4 baskı çıktısıyla birebir
           aynıdır.

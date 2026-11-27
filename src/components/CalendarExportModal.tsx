@@ -320,7 +320,7 @@ export function CalendarExportModal({
 
       {/* Footer */}
       {events.length > 0 && (
-        <div className="px-5 py-3.5 border-t border-white/[0.08] bg-[#080C14]/80 flex flex-wrap items-center justify-between gap-3 shrink-0">
+        <div className="px-5 py-3.5 border-t border-white/[0.08] cockpit-subsurface flex flex-wrap items-center justify-between gap-3 shrink-0">
           <button
             type="button"
             onClick={() => void handleCopyIcs()}

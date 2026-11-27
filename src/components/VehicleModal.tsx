@@ -428,7 +428,7 @@ export function VehicleModal({
       </form>
 
       {/* Sticky Footer */}
-      <div className="px-5 sm:px-6 py-3.5 border-t border-white/[0.08] bg-[#0A0E17]/75 flex items-center justify-end gap-3 shrink-0">
+      <div className="px-5 sm:px-6 py-3.5 border-t border-white/[0.08] cockpit-subsurface flex items-center justify-end gap-3 shrink-0">
         <button
           type="button"
           disabled={saving || deleting}

@@ -487,11 +487,11 @@ export function Dashboard({
                 className={`relative inline-flex h-4.5 w-8 items-center rounded-full transition-colors ${
                   remindersEnabled
                     ? 'bg-gradient-to-r from-[#D97706] to-[#F5B038]'
-                    : 'bg-[#1E293B]'
+                    : 'cockpit-switch-off'
                 }`}
               >
                 <span
-                  className={`inline-block h-3.5 w-3.5 transform rounded-full bg-[#F8FAFC] shadow-sm transition-transform ${
+                  className={`inline-block h-3.5 w-3.5 transform rounded-full bg-white shadow-sm transition-transform ${
                     remindersEnabled ? 'translate-x-4' : 'translate-x-0.5'
                   }`}
                 />

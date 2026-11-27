@@ -137,7 +137,7 @@ export function PushReminderModal({
       </div>
 
       {/* Control Strip */}
-      <div className="px-5 sm:px-6 py-4 bg-[#0A0E17] border-b border-white/[0.07] flex flex-col sm:flex-row sm:items-center justify-between gap-4 shrink-0">
+      <div className="px-5 sm:px-6 py-4 cockpit-subsurface border-b border-white/[0.07] flex flex-col sm:flex-row sm:items-center justify-between gap-4 shrink-0">
         <div className="flex items-center gap-3">
           <div className="w-9 h-9 rounded-lg bg-white/[0.04] border border-white/[0.08] flex items-center justify-center shrink-0">
             {remindersEnabled ? (
@@ -198,12 +198,12 @@ export function PushReminderModal({
                 remindersEnabled
                   ? 'bg-[#F5B038]'
                   : permission === 'denied' || permission === 'unsupported'
-                    ? 'bg-[#1E293B]'
+                    ? 'cockpit-switch-off'
                     : 'bg-[#090C14]/35'
               }`}
             >
               <span
-                className={`inline-block h-3 w-3 transform rounded-full bg-[#F8FAFC] transition-transform ${
+                className={`inline-block h-3 w-3 transform rounded-full bg-white shadow-xs transition-transform ${
                   remindersEnabled ? 'translate-x-3.5' : 'translate-x-0.5'
                 }`}
               />
@@ -239,7 +239,7 @@ export function PushReminderModal({
         </div>
 
         {reminders.length === 0 ? (
-          <div className="py-10 text-center space-y-2 border border-white/[0.07] rounded-lg bg-[#0A0E17] px-4">
+          <div className="py-10 text-center space-y-2 rounded-lg cockpit-well px-4">
             <CheckCircle2 className="w-5 h-5 text-[#475569] mx-auto" />
             <p className="text-xs text-[#94A3B8]">
               Planlanmış bakım veya muayene tarihi bulunmuyor. Araç profilinden TÜVTÜRK veya bakım
@@ -247,7 +247,7 @@ export function PushReminderModal({
             </p>
           </div>
         ) : (
-          <div className="divide-y divide-white/[0.07] border border-white/[0.08] rounded-lg bg-[#0A0E17] overflow-hidden">
+          <div className="divide-y divide-white/[0.07] rounded-lg cockpit-well overflow-hidden">
             {reminders.map((item) => {
               const vis = getReminderRowVisual(item);
               return (
@@ -290,7 +290,7 @@ export function PushReminderModal({
       </div>
 
       {/* Footer */}
-      <div className="px-5 sm:px-6 py-3.5 border-t border-white/[0.08] flex items-center justify-between gap-4 bg-[#0A0E17]/70 shrink-0">
+      <div className="px-5 sm:px-6 py-3.5 border-t border-white/[0.08] flex items-center justify-between gap-4 cockpit-subsurface shrink-0">
         <p className="text-[11px] text-[#64748B] leading-relaxed">
           OtoKarne açıkken veya uygulamayı tekrar açtığınızda tarihler otomatik taranır; her işlem
           için aynı tarihte yalnızca bir kez bildirim gönderilir.

@@ -683,7 +683,7 @@ export function MaintenanceHistory({
                 </div>
 
                 {isExpanded && (
-                  <div className="px-4 sm:px-5 pb-5 pt-3.5 border-t border-white/[0.08] bg-[#080C14]/75 grid grid-cols-1 md:grid-cols-3 gap-4 text-xs">
+                  <div className="px-4 sm:px-5 pb-5 pt-3.5 border-t border-white/[0.08] cockpit-subsurface grid grid-cols-1 md:grid-cols-3 gap-4 text-xs">
                     <div className="md:col-span-2 space-y-2">
                       <div className="text-[#64748B] font-medium">Servis &amp; Usta Notu</div>
                       <p className="text-[#CBD5E1] leading-relaxed">
@@ -772,7 +772,7 @@ export function MaintenanceHistory({
               </div>
             </div>
 
-            <div className="flex-1 overflow-auto p-4 bg-[#070A11] flex items-center justify-center">
+            <div className="flex-1 overflow-auto p-4 cockpit-stage flex items-center justify-center">
               {lightboxLog.receiptMimeType === 'application/pdf' ? (
                 <iframe
                   src={safeLightboxUrl}

@@ -176,7 +176,7 @@ export function CriticalStatusBanner({
       {/* Alert Rows with smooth CSS collapse/expand */}
       <div className="otokarne-collapse" data-open={!collapsed ? 'true' : 'false'}>
         <div>
-          <div className="px-5 pb-4 pt-1 border-t border-white/[0.07] bg-[#080C14]/50 space-y-2.5">
+          <div className="px-5 pb-4 pt-1 border-t border-white/[0.07] cockpit-subsurface space-y-2.5">
               {hasActive && (
                 <div
                   className={
